@@ -83,6 +83,28 @@ model ContactForm {
   @@map("contact_forms")
 }
 
+model Page {
+  id          String    @id @default(uuid())
+  name        String    // Название страницы для админки
+  path        String    @unique // URL путь страницы
+  title       String    // Заголовок страницы
+  description String?   // Описание страницы
+  pageType    PageType  // Тип страницы
+  isActive    Boolean   @default(true) @map("is_active")
+  
+  // SEO поля
+  metaTitle       String  @default("") @map("meta_title")
+  metaDescription String  @default("") @map("meta_description")
+  urlSlug         String  @default("") @map("url_slug")
+  altTags         Json    @default("{}") @map("alt_tags") // JSON объект с alt-тегами
+  isIndexable     Boolean @default(true) @map("is_indexable")
+  
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("pages")
+}
+
 enum UserRole {
   ADMIN
   EDITOR
@@ -98,4 +120,15 @@ enum ContactFormStatus {
   NEW
   IN_PROGRESS
   COMPLETED
+}
+
+enum PageType {
+  MAIN
+  ABOUT
+  BLOG
+  JOURNAL
+  BUSINESS
+  CONTACTS
+  TOLKOVARIUM
+  UNIVERSE
 }

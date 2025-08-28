@@ -1,42 +1,37 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
-import { ConfigService } from '@nestjs/config';
-import { ValidationPipe } from '@nestjs/common';
-import { AppConfig } from './config/config.interface';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Swagger setup
-  const config = new DocumentBuilder()
-    .setTitle('Potolkuem API')
-    .setDescription('API for Potolkuem blog management system')
-    .setVersion('1.0')
-    .addTag('App')
-    .addBearerAuth()
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
-    },
+  // CORS для админки
+  app.enableCors({
+    origin: ['http://localhost:3001', 'http://localhost:5173', 'https://admin.potolkuem.ru'],
+    credentials: true,
   });
 
-  // Global validation pipe
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-    }),
-  );
+  // Глобальная валидация
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }));
 
-  const configService = app.get<ConfigService<AppConfig>>(ConfigService);
-  const port = configService.get('port', { infer: true });
+  // Swagger документация
+  const config = new DocumentBuilder()
+    .setTitle('Потолкуем API')
+    .setDescription('API для управления журналом Потолкуем')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+  
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api/docs', app, document);
 
-  await app.listen(port);
-
-  console.log(`Application is running on: ${await app.getUrl()}/api`);
+  await app.listen(8080);
+  console.log('🚀 API сервер запущен на http://localhost:8080');
+  console.log('📚 Документация доступна на http://localhost:8080/api/docs');
 }
 bootstrap();
