@@ -109,6 +109,74 @@ async function main() {
     });
   }
 
+  // Создаем тестовые товары каталога
+  console.log('🛍️ Создание товаров каталога...');
+  
+  // Сначала очищаем старые товары
+  await prisma.product.deleteMany({});
+
+  // Создаем товары по одному
+  await prisma.product.create({
+    data: {
+      name: 'Московская промышленность',
+      slug: 'moskovskaya-promyshlennost',
+      description: 'Настольная игра «Потолкуем»',
+      price: 349900, // 3499 рублей в копейках
+      image: '/products/moscow-industry.jpg',
+      stock: 10,
+      difficulty: 'MEDIUM',
+      rules: [
+        { title: 'Подготовка к игре', description: 'Разложите карты и жетоны согласно инструкции' },
+        { title: 'Ход игры', description: 'Игроки по очереди выбирают карты и выполняют действия' },
+        { title: 'Победа', description: 'Побеждает игрок, набравший наибольшее количество очков' }
+      ] as any,
+      metaTitle: 'Московская промышленность - настольная игра Потолкуем',
+      metaDescription: 'Увлекательная настольная игра о развитии промышленности Москвы',
+      isActive: true,
+    }
+  });
+
+  await prisma.product.create({
+    data: {
+      name: 'Классика',
+      slug: 'klassika',
+      description: 'Настольная игра «Потолкуем»',
+      price: 349900,
+      image: '/products/classic.jpg',
+      stock: 15,
+      difficulty: 'EASY',
+      rules: [
+        { title: 'Простые правила', description: 'Игра подходит для всей семьи' },
+        { title: 'Быстрая партия', description: 'Играйте от 15 до 30 минут' },
+        { title: 'Развитие речи', description: 'Улучшайте словарный запас в игровой форме' }
+      ] as any,
+      metaTitle: 'Классика - настольная игра Потолкуем для всей семьи',
+      metaDescription: 'Классическая версия игры Потолкуем для развития речи и словарного запаса',
+      isActive: true,
+    }
+  });
+
+  await prisma.product.create({
+    data: {
+      name: 'По-сибирски',
+      slug: 'po-sibirski',
+      description: 'Диалекты',
+      price: 149900, // 1499 рублей
+      image: '/products/siberian.jpg',
+      stock: 8,
+      difficulty: 'HARD',
+      rules: [
+        { title: 'Диалектные особенности', description: 'Изучайте сибирские говоры и диалекты' },
+        { title: 'Культурное наследие', description: 'Погружайтесь в богатство сибирской речи' },
+        { title: 'Для знатоков', description: 'Игра для тех, кто хочет углубить знания русского языка' }
+      ] as any,
+      metaTitle: 'По-сибирски - диалектная версия игры Потолкуем',
+      metaDescription: 'Изучайте сибирские диалекты и говоры с настольной игрой Потолкуем',
+      isActive: true,
+    }
+  });
+
+  console.log('✅ Товары созданы');
   console.log('Seed данные созданы успешно!');
   console.log('Тестовый админ: admin@potolkuem.ru / admin123');
 }

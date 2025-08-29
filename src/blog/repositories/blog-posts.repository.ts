@@ -1,0 +1,317 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateBlogPostDto } from '../dto/create-blog-post.dto';
+import { UpdateBlogPostDto } from '../dto/update-blog-post.dto';
+import { Prisma } from '@prisma/client';
+
+export interface BlogPostFilters {
+  search?: string;
+  status?: string;
+  authorId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+}
+
+@Injectable()
+export class BlogPostsRepository {
+  constructor(private prisma: PrismaService) {}
+
+  async create(data: CreateBlogPostDto, authorId: string) {
+    // Генерируем slug если не указан
+    const slug = data.slug || this.generateSlug(data.title);
+    
+    const blogPostData: Prisma.BlogPostCreateInput = {
+      title: data.title,
+      slug,
+      excerpt: data.excerpt,
+      content: data.content,
+      sections: (data.sections || []) as unknown as Prisma.InputJsonValue,
+      metaTitle: data.metaTitle,
+      metaDescription: data.metaDescription,
+      seoKeywords: data.seoKeywords,
+      altTags: (data.altTags || {}) as Prisma.InputJsonValue,
+      status: data.status || 'DRAFT',
+      isPublished: data.status === 'PUBLISHED',
+      publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
+      coverImage: data.coverImage,
+      images: data.images || [],
+      readTime: data.readTime || this.calculateReadTime(data.content),
+      author: {
+        connect: { id: authorId }
+      }
+    };
+
+    return this.prisma.blogPost.create({
+      data: blogPostData,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          }
+        }
+      }
+    });
+  }
+
+  async findAll(filters: BlogPostFilters = {}) {
+    const {
+      search,
+      status,
+      authorId,
+      dateFrom,
+      dateTo,
+      page = 1,
+      limit = 10,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+    } = filters;
+
+    const where: Prisma.BlogPostWhereInput = {};
+
+    if (search) {
+      where.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { content: { contains: search, mode: 'insensitive' } },
+        { excerpt: { contains: search, mode: 'insensitive' } },
+        { slug: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (status && status !== 'all') {
+      where.status = status as any;
+    }
+
+    if (authorId) {
+      where.authorId = authorId;
+    }
+
+    if (dateFrom || dateTo) {
+      where.createdAt = {};
+      if (dateFrom) {
+        where.createdAt.gte = new Date(dateFrom);
+      }
+      if (dateTo) {
+        where.createdAt.lte = new Date(dateTo);
+      }
+    }
+
+    const orderBy: Prisma.BlogPostOrderByWithRelationInput = {};
+    orderBy[sortBy] = sortOrder;
+
+    const [blogPosts, total] = await Promise.all([
+      this.prisma.blogPost.findMany({
+        where,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            }
+          }
+        }
+      }),
+      this.prisma.blogPost.count({ where }),
+    ]);
+
+    return {
+      blogPosts,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async findById(id: string) {
+    return this.prisma.blogPost.findUnique({
+      where: { id },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          }
+        }
+      }
+    });
+  }
+
+  async findBySlug(slug: string) {
+    return this.prisma.blogPost.findUnique({
+      where: { slug },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          }
+        }
+      }
+    });
+  }
+
+  async update(id: string, data: UpdateBlogPostDto) {
+    const updateData: Prisma.BlogPostUpdateInput = {};
+
+    if (data.title !== undefined) updateData.title = data.title;
+    if (data.slug !== undefined) updateData.slug = data.slug;
+    if (data.excerpt !== undefined) updateData.excerpt = data.excerpt;
+    if (data.content !== undefined) updateData.content = data.content;
+    if (data.sections !== undefined) updateData.sections = data.sections as unknown as Prisma.InputJsonValue;
+    if (data.metaTitle !== undefined) updateData.metaTitle = data.metaTitle;
+    if (data.metaDescription !== undefined) updateData.metaDescription = data.metaDescription;
+    if (data.seoKeywords !== undefined) updateData.seoKeywords = data.seoKeywords;
+    if (data.altTags !== undefined) updateData.altTags = data.altTags as Prisma.InputJsonValue;
+    if (data.status !== undefined) {
+      updateData.status = data.status as any;
+      updateData.isPublished = data.status === 'PUBLISHED';
+      if (data.status === 'PUBLISHED') {
+        updateData.publishedAt = new Date();
+      }
+    }
+    if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;
+    if (data.images !== undefined) updateData.images = data.images;
+    if (data.readTime !== undefined) updateData.readTime = data.readTime;
+
+    return this.prisma.blogPost.update({
+      where: { id },
+      data: updateData,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          }
+        }
+      }
+    });
+  }
+
+  async changeStatus(id: string, status: string, publishedAt?: Date) {
+    const updateData: Prisma.BlogPostUpdateInput = {
+      status: status as any,
+      isPublished: status === 'PUBLISHED',
+    };
+
+    if (status === 'PUBLISHED' && publishedAt) {
+      updateData.publishedAt = publishedAt;
+    }
+
+    return this.prisma.blogPost.update({
+      where: { id },
+      data: updateData,
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          }
+        }
+      }
+    });
+  }
+
+  async delete(id: string) {
+    return this.prisma.blogPost.delete({
+      where: { id },
+    });
+  }
+
+  async getStats() {
+    const [
+      totalPosts,
+      publishedPosts,
+      draftPosts,
+      moderationPosts,
+      archivedPosts,
+      viewsSum,
+      likesSum,
+      avgReadTime
+    ] = await Promise.all([
+      this.prisma.blogPost.count(),
+      this.prisma.blogPost.count({ where: { status: 'PUBLISHED' } }),
+      this.prisma.blogPost.count({ where: { status: 'DRAFT' } }),
+      this.prisma.blogPost.count({ where: { status: 'MODERATION' } }),
+      this.prisma.blogPost.count({ where: { status: 'ARCHIVED' } }),
+      this.prisma.blogPost.aggregate({ _sum: { views: true } }),
+      this.prisma.blogPost.aggregate({ _sum: { likes: true } }),
+      this.prisma.blogPost.aggregate({ _avg: { readTime: true } }),
+    ]);
+
+    return {
+      totalPosts,
+      publishedPosts,
+      draftPosts,
+      moderationPosts,
+      archivedPosts,
+      totalViews: viewsSum._sum.views || 0,
+      totalLikes: likesSum._sum.likes || 0,
+      avgReadTime: Math.round(avgReadTime._avg.readTime || 0),
+    };
+  }
+
+  async incrementViews(id: string) {
+    return this.prisma.blogPost.update({
+      where: { id },
+      data: {
+        views: {
+          increment: 1
+        }
+      }
+    });
+  }
+
+  async incrementLikes(id: string) {
+    return this.prisma.blogPost.update({
+      where: { id },
+      data: {
+        likes: {
+          increment: 1
+        }
+      }
+    });
+  }
+
+  private generateSlug(title: string): string {
+    // Транслитерация русских букв
+    const translitMap: { [key: string]: string } = {
+      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+      'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+      'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts',
+      'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+    };
+
+    return title
+      .toLowerCase()
+      .split('')
+      .map(char => translitMap[char] || char)
+      .join('')
+      .replace(/[^a-z0-9\s-]/g, '') // Убираем оставшиеся спецсимволы
+      .replace(/\s+/g, '-')         // Заменяем пробелы на дефисы
+      .replace(/-+/g, '-')          // Убираем дублирующие дефисы
+      .replace(/^-+|-+$/g, '')      // Убираем дефисы в начале и конце
+      .substring(0, 100);           // Ограничиваем длину
+  }
+
+  private calculateReadTime(content: string): number {
+    const wordsPerMinute = 200; // Средняя скорость чтения
+    const words = content.split(/\s+/).length;
+    return Math.ceil(words / wordsPerMinute);
+  }
+}

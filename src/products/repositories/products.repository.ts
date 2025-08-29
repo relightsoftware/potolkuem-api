@@ -1,0 +1,234 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, DifficultyLevel } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateProductDto, ProductRuleDto } from '../dto/create-product.dto';
+import { UpdateProductDto } from '../dto/update-product.dto';
+
+export interface ProductFilters {
+  search?: string;
+  difficulty?: DifficultyLevel;
+  isActive?: boolean;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+}
+
+export interface ProductStats {
+  totalProducts: number;
+  activeProducts: number;
+  inactiveProducts: number;
+  totalValue: number;
+  lowStockProducts: number;
+}
+
+@Injectable()
+export class ProductsRepository {
+  constructor(private prisma: PrismaService) {}
+
+  async create(data: CreateProductDto): Promise<any> {
+    const slug = data.slug || this.generateSlug(data.name);
+    
+    return this.prisma.product.create({
+      data: {
+        name: data.name,
+        slug,
+        description: data.description,
+        price: data.price,
+        image: data.image,
+        stock: data.stock || 0,
+        difficulty: data.difficulty || DifficultyLevel.MEDIUM,
+        rules: (data.rules || []) as unknown as Prisma.InputJsonValue,
+        metaTitle: data.metaTitle,
+        metaDescription: data.metaDescription,
+        seoKeywords: data.seoKeywords,
+        isActive: data.isActive ?? true,
+      },
+    });
+  }
+
+  async findMany(
+    page = 1,
+    limit = 10,
+    filters: ProductFilters = {}
+  ): Promise<{ data: any[]; total: number }> {
+    const skip = (page - 1) * limit;
+    
+    const where: Prisma.ProductWhereInput = {};
+
+    // Поиск по названию и описанию
+    if (filters.search) {
+      where.OR = [
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { description: { contains: filters.search, mode: 'insensitive' } },
+        { slug: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+
+    // Фильтр по сложности
+    if (filters.difficulty) {
+      where.difficulty = filters.difficulty;
+    }
+
+    // Фильтр по активности
+    if (filters.isActive !== undefined) {
+      where.isActive = filters.isActive;
+    }
+
+    // Фильтр по цене
+    if (
+      (filters.minPrice !== undefined && !isNaN(filters.minPrice)) || 
+      (filters.maxPrice !== undefined && !isNaN(filters.maxPrice))
+    ) {
+      where.price = {};
+      if (filters.minPrice !== undefined && !isNaN(filters.minPrice)) {
+        where.price.gte = filters.minPrice;
+      }
+      if (filters.maxPrice !== undefined && !isNaN(filters.maxPrice)) {
+        where.price.lte = filters.maxPrice;
+      }
+    }
+
+    // Фильтр по наличию на складе
+    if (filters.inStock) {
+      where.stock = { gt: 0 };
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.product.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+
+    return { data, total };
+  }
+
+  async findById(id: string): Promise<any | null> {
+    return this.prisma.product.findUnique({
+      where: { id },
+    });
+  }
+
+  async findBySlug(slug: string): Promise<any | null> {
+    return this.prisma.product.findUnique({
+      where: { slug },
+    });
+  }
+
+  async update(id: string, data: UpdateProductDto): Promise<any> {
+    const updateData: Prisma.ProductUpdateInput = {
+      name: data.name,
+      slug: data.slug,
+      description: data.description,
+      price: data.price,
+      image: data.image,
+      stock: data.stock,
+      difficulty: data.difficulty,
+      metaTitle: data.metaTitle,
+      metaDescription: data.metaDescription,
+      seoKeywords: data.seoKeywords,
+      isActive: data.isActive,
+      updatedAt: new Date(),
+    };
+
+    if (data.rules !== undefined) {
+      updateData.rules = data.rules as unknown as Prisma.InputJsonValue;
+    }
+
+    // Обновляем slug если изменилось название
+    if (data.name && !data.slug) {
+      updateData.slug = this.generateSlug(data.name);
+    }
+
+    return this.prisma.product.update({
+      where: { id },
+      data: updateData,
+    });
+  }
+
+  async updateStock(id: string, stock: number): Promise<any> {
+    return this.prisma.product.update({
+      where: { id },
+      data: { stock, updatedAt: new Date() },
+    });
+  }
+
+  async updateActiveStatus(id: string, isActive: boolean): Promise<any> {
+    return this.prisma.product.update({
+      where: { id },
+      data: { isActive, updatedAt: new Date() },
+    });
+  }
+
+  async delete(id: string): Promise<any> {
+    return this.prisma.product.delete({
+      where: { id },
+    });
+  }
+
+  async getStats(): Promise<ProductStats> {
+    const [
+      totalProducts,
+      activeProducts,
+      inactiveProducts,
+      totalValue,
+      lowStockProducts,
+    ] = await Promise.all([
+      this.prisma.product.count(),
+      this.prisma.product.count({ where: { isActive: true } }),
+      this.prisma.product.count({ where: { isActive: false } }),
+      this.prisma.product.aggregate({
+        _sum: {
+          price: true,
+        },
+        where: { isActive: true },
+      }).then(result => result._sum.price || 0),
+      this.prisma.product.count({
+        where: { stock: { lt: 5 }, isActive: true },
+      }),
+    ]);
+
+    return {
+      totalProducts,
+      activeProducts,
+      inactiveProducts,
+      totalValue,
+      lowStockProducts,
+    };
+  }
+
+  async checkSlugExists(slug: string, excludeId?: string): Promise<boolean> {
+    const where: Prisma.ProductWhereInput = { slug };
+    
+    if (excludeId) {
+      where.NOT = { id: excludeId };
+    }
+
+    const count = await this.prisma.product.count({ where });
+    return count > 0;
+  }
+
+  private generateSlug(name: string): string {
+    // Транслитерация русских букв
+    const translitMap: { [key: string]: string } = {
+      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+      'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+      'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts',
+      'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+    };
+
+    return name
+      .toLowerCase()
+      .split('')
+      .map(char => translitMap[char] || char)
+      .join('')
+      .replace(/[^a-z0-9\s-]/g, '') // Убираем оставшиеся спецсимволы
+      .replace(/\s+/g, '-')         // Заменяем пробелы на дефисы
+      .replace(/-+/g, '-')          // Убираем дублирующие дефисы
+      .replace(/^-+|-+$/g, '')      // Убираем дефисы в начале и конце
+      .substring(0, 100);           // Ограничиваем длину
+  }
+}

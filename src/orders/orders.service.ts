@@ -1,0 +1,137 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { OrdersRepository, OrderFilters, OrderStats } from './repositories/orders.repository';
+import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderDto } from './dto/update-order.dto';
+import { OrderStatus } from '@prisma/client';
+
+@Injectable()
+export class OrdersService {
+  constructor(private ordersRepository: OrdersRepository) {}
+
+  async create(createOrderDto: CreateOrderDto) {
+    // Валидация товаров в заказе
+    if (!createOrderDto.items || createOrderDto.items.length === 0) {
+      throw new BadRequestException('Заказ должен содержать хотя бы один товар');
+    }
+
+    // Проверяем корректность общей суммы
+    const calculatedTotal = createOrderDto.items.reduce(
+      (sum, item) => sum + (item.price * item.quantity),
+      0
+    );
+
+    if (calculatedTotal !== createOrderDto.totalAmount) {
+      throw new BadRequestException('Общая сумма заказа не соответствует сумме товаров');
+    }
+
+    return this.ordersRepository.create(createOrderDto);
+  }
+
+  async findMany(
+    page = 1,
+    limit = 10,
+    filters: OrderFilters = {}
+  ): Promise<{ data: any[]; total: number; page: number; limit: number; totalPages: number }> {
+    const result = await this.ordersRepository.findMany(page, limit, filters);
+    const totalPages = Math.ceil(result.total / limit);
+
+    return {
+      ...result,
+      page,
+      limit,
+      totalPages,
+    };
+  }
+
+  async findById(id: string) {
+    const order = await this.ordersRepository.findById(id);
+    
+    if (!order) {
+      throw new NotFoundException('Заказ не найден');
+    }
+
+    return order;
+  }
+
+  async findByOrderNumber(orderNumber: string) {
+    const order = await this.ordersRepository.findByOrderNumber(orderNumber);
+    
+    if (!order) {
+      throw new NotFoundException('Заказ не найден');
+    }
+
+    return order;
+  }
+
+  async update(id: string, updateOrderDto: UpdateOrderDto) {
+    // Проверяем существование заказа
+    await this.findById(id);
+
+    return this.ordersRepository.update(id, updateOrderDto);
+  }
+
+  async updateStatus(id: string, status: OrderStatus, processedById?: string) {
+    // Проверяем существование заказа
+    const order = await this.findById(id);
+
+    // Валидация переходов статусов
+    this.validateStatusTransition(order.status, status);
+
+    return this.ordersRepository.updateStatus(id, status, processedById);
+  }
+
+  async addComment(id: string, comment: string, authorId: string, authorName: string) {
+    // Проверяем существование заказа
+    await this.findById(id);
+
+    if (!comment.trim()) {
+      throw new BadRequestException('Комментарий не может быть пустым');
+    }
+
+    return this.ordersRepository.addComment(id, comment.trim(), authorId, authorName);
+  }
+
+  async delete(id: string) {
+    // Проверяем существование заказа
+    const order = await this.findById(id);
+
+    // Запрещаем удаление завершенных заказов
+    if (order.status === OrderStatus.COMPLETED) {
+      throw new BadRequestException('Нельзя удалить завершенный заказ');
+    }
+
+    return this.ordersRepository.delete(id);
+  }
+
+  async getStats(): Promise<OrderStats> {
+    return this.ordersRepository.getStats();
+  }
+
+  private validateStatusTransition(currentStatus: OrderStatus, newStatus: OrderStatus) {
+    const validTransitions: Record<OrderStatus, OrderStatus[]> = {
+      [OrderStatus.PENDING]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
+      [OrderStatus.PROCESSING]: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+      [OrderStatus.COMPLETED]: [], // Завершенные заказы нельзя менять
+      [OrderStatus.CANCELLED]: [OrderStatus.PENDING], // Можно вернуть в ожидание
+    };
+
+    const allowedTransitions = validTransitions[currentStatus];
+    
+    if (!allowedTransitions.includes(newStatus)) {
+      throw new BadRequestException(
+        `Нельзя изменить статус с "${this.getStatusName(currentStatus)}" на "${this.getStatusName(newStatus)}"`
+      );
+    }
+  }
+
+  private getStatusName(status: OrderStatus): string {
+    const statusNames = {
+      [OrderStatus.PENDING]: 'В ожидании',
+      [OrderStatus.PROCESSING]: 'В работе',
+      [OrderStatus.COMPLETED]: 'Завершен',
+      [OrderStatus.CANCELLED]: 'Отменен',
+    };
+
+    return statusNames[status];
+  }
+}

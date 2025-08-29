@@ -21,7 +21,9 @@ model User {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  articles Article[]
+  articles  Article[]
+  blogPosts BlogPost[]
+  orders    Order[]    // Заказы, обрабатываемые пользователем
 
   @@map("users")
 }
@@ -105,6 +107,47 @@ model Page {
   @@map("pages")
 }
 
+model BlogPost {
+  id       String      @id @default(uuid())
+  title    String      // Заголовок статьи блога
+  slug     String      @unique // URL ЧПУ для публикации (/blog/russian-language-beauty)
+  excerpt  String?     // Краткое описание
+  content  String      @db.Text // Основной контент
+  
+  // Секции статьи с заголовками
+  sections Json @default("[]") // Массив секций: [{ id, title, content, imageUrl?, imageAlt? }]
+  
+  // SEO и метаданные
+  metaTitle       String? @map("meta_title")
+  metaDescription String? @map("meta_description")
+  seoKeywords     String? @map("seo_keywords")
+  altTags         Json    @default("{}") @map("alt_tags") // Alt-теги для изображений
+  
+  // Управление публикацией
+  status      BlogStatus @default(DRAFT)
+  isPublished Boolean    @default(false) @map("is_published")
+  publishedAt DateTime?  @map("published_at")
+  
+  // Изображения
+  coverImage String? @map("cover_image")
+  images     String[] @default([]) // Массив URL изображений
+  
+  // Метрики
+  views     Int @default(0)
+  likes     Int @default(0)
+  readTime  Int @default(0) // Время чтения в минутах
+  
+  // Связи
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id])
+  
+  // Временные метки
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+}
+
 enum UserRole {
   ADMIN
   EDITOR
@@ -131,4 +174,111 @@ enum PageType {
   CONTACTS
   TOLKOVARIUM
   UNIVERSE
+}
+
+enum BlogStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  MODERATION
+}
+
+enum OrderStatus {
+  PENDING      // В ожидании
+  PROCESSING   // В работе  
+  COMPLETED    // Завершен
+  CANCELLED    // Отменен
+}
+
+enum DeliveryMethod {
+  COURIER    // Курьер
+  CDEK       // CDEK
+}
+
+enum PaymentMethod {
+  YANDEX_PAY // Яндекс.Пэй
+  SBER_PAY   // SberPay
+  CARD       // Банковская карта
+}
+
+enum DifficultyLevel {
+  EASY       // Легкий
+  MEDIUM     // Средний
+  HARD       // Сложный
+}
+
+model Product {
+  id            String          @id @default(uuid())
+  name          String          // Название товара
+  slug          String          @unique // URL ЧПУ
+  description   String?         // Описание/подзаголовок
+  price         Int             // Цена в копейках
+  image         String?         // URL изображения
+  stock         Int             @default(0) // Количество на складе
+  difficulty    DifficultyLevel @default(MEDIUM) // Уровень сложности
+  rules         Json?           // Массив правил [{title: string, description: string}]
+  
+  // SEO поля
+  metaTitle     String?
+  metaDescription String?
+  seoKeywords   String?
+  
+  // Системные поля
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  
+  // Связи
+  orderItems    OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id              String         @id @default(uuid())
+  orderNumber     String         @unique // Номер заказа
+  
+  // Личные данные покупателя
+  customerName    String         // Имя
+  customerPhone   String         // Телефон
+  customerEmail   String         // Email
+  
+  // Адрес доставки
+  deliveryAddress String         // Адрес
+  deliveryMethod  DeliveryMethod // Способ доставки
+  
+  // Оплата
+  paymentMethod   PaymentMethod  // Способ оплаты
+  totalAmount     Int            // Общая сумма в копейках
+  
+  // Статус и обработка
+  status          OrderStatus    @default(PENDING)
+  adminComments   Json?          // Комментарии администратора [{comment: string, createdAt: string, author: string}]
+  
+  // Системные поля
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  
+  // Связи
+  items           OrderItem[]
+  processedBy     User?          @relation(fields: [processedById], references: [id])
+  processedById   String?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  quantity  Int     // Количество
+  price     Int     // Цена за единицу на момент заказа
+  
+  // Связи
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("order_items")
 }
