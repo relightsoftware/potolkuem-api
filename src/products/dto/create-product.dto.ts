@@ -19,6 +19,41 @@ export class ProductRuleDto {
   description: string;
 }
 
+export class GameFeatureDto {
+  @ApiProperty({
+    description: 'Заголовок особенности',
+    example: 'Развитие речи'
+  })
+  @IsString()
+  title: string;
+
+  @ApiProperty({
+    description: 'Описание особенности',
+    example: 'Игра способствует развитию устной речи и словарного запаса'
+  })
+  @IsString()
+  description: string;
+}
+
+export class ContentImageDto {
+  @ApiProperty({
+    description: 'URL изображения',
+    example: '/images/content-1.jpg'
+  })
+  @IsString()
+  url: string;
+
+  @ApiProperty({
+    description: 'Позиция изображения (1-6)',
+    example: 1,
+    minimum: 1,
+    maximum: 6
+  })
+  @IsInt()
+  @Min(1)
+  position: number;
+}
+
 export class CreateProductDto {
   @ApiProperty({
     description: 'Название товара',
@@ -54,14 +89,7 @@ export class CreateProductDto {
   @Min(0)
   price: number;
 
-  @ApiProperty({
-    description: 'URL изображения товара',
-    example: '/products/moscow-industry.jpg',
-    required: false
-  })
-  @IsOptional()
-  @IsString()
-  image?: string;
+
 
   @ApiProperty({
     description: 'Количество на складе',
@@ -121,6 +149,136 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   seoKeywords?: string;
+
+  @ApiProperty({
+    description: 'Начальный цвет градиента (hex код)',
+    example: '#108D66',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  colorStart?: string;
+
+  @ApiProperty({
+    description: 'Средний цвет градиента (hex код)',
+    example: '#DAFFE2',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  colorMiddle?: string;
+
+  @ApiProperty({
+    description: 'Конечный цвет градиента (hex код)',
+    example: '#A7D284',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  colorEnd?: string;
+
+  @ApiProperty({
+    description: 'URL изображения планеты',
+    example: '/planets/planet-moscow.png',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  planetImage?: string;
+
+  @ApiProperty({
+    description: 'Заголовок истории игры',
+    example: 'История создания',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  storyTitle?: string;
+
+  @ApiProperty({
+    description: 'Описание истории игры',
+    example: 'Игра была создана на основе реальных событий...',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  storyDescription?: string;
+
+  @ApiProperty({
+    description: 'Ссылка на видео истории',
+    example: 'https://youtube.com/watch?v=123',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  storyVideoUrl?: string;
+
+  @ApiProperty({
+    description: 'Особенности игры (максимум 3)',
+    type: [GameFeatureDto],
+    required: false
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GameFeatureDto)
+  gameFeatures?: GameFeatureDto[];
+
+  @ApiProperty({
+    description: 'URL изображения для особенностей',
+    example: '/images/features.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  featuresImage?: string;
+
+  @ApiProperty({
+    description: 'Изображения содержания (максимум 6)',
+    type: [ContentImageDto],
+    required: false
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ContentImageDto)
+  contentImages?: ContentImageDto[];
+
+  @ApiProperty({
+    description: 'Материалы игры',
+    example: 'Карты, жетоны, игровое поле',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  materials?: string;
+
+  @ApiProperty({
+    description: 'Фразы из игры',
+    example: 'Потолкуем о важном',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  phrases?: string;
+
+  @ApiProperty({
+    description: 'Персонажи игры',
+    example: 'Мудрый наставник, любопытный ученик',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  characters?: string;
+
+  @ApiProperty({
+    description: 'Дополнительное содержание',
+    example: 'Бонусные правила и варианты игры',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  additional?: string;
 
   @ApiProperty({
     description: 'Активен ли товар',

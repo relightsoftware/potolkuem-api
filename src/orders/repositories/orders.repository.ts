@@ -130,7 +130,7 @@ export class OrdersRepository {
                   id: true,
                   name: true,
                   slug: true,
-                  image: true,
+
                 },
               },
             },
@@ -161,7 +161,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-                image: true,
+
               },
             },
           },
@@ -188,7 +188,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-                image: true,
+
               },
             },
           },
@@ -226,7 +226,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-                image: true,
+
               },
             },
           },
@@ -258,7 +258,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-                image: true,
+
               },
             },
           },
@@ -304,7 +304,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-                image: true,
+
               },
             },
           },

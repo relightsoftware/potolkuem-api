@@ -34,10 +34,32 @@ export class ProductsRepository {
         slug,
         description: data.description,
         price: data.price,
-        image: data.image,
         stock: data.stock || 0,
         difficulty: data.difficulty || DifficultyLevel.MEDIUM,
         rules: (data.rules || []) as unknown as Prisma.InputJsonValue,
+        
+        // Новые поля Hero секции
+        colorStart: data.colorStart,
+        colorMiddle: data.colorMiddle,
+        colorEnd: data.colorEnd,
+        planetImage: data.planetImage,
+        
+        // История игры
+        storyTitle: data.storyTitle,
+        storyDescription: data.storyDescription,
+        storyVideoUrl: data.storyVideoUrl,
+        
+        // Особенности игры
+        gameFeatures: (data.gameFeatures || []) as unknown as Prisma.InputJsonValue,
+        featuresImage: data.featuresImage,
+        
+        // Содержание игры
+        contentImages: (data.contentImages || []) as unknown as Prisma.InputJsonValue,
+        materials: data.materials,
+        phrases: data.phrases,
+        characters: data.characters,
+        additional: data.additional,
+        
         metaTitle: data.metaTitle,
         metaDescription: data.metaDescription,
         seoKeywords: data.seoKeywords,
@@ -124,9 +146,29 @@ export class ProductsRepository {
       slug: data.slug,
       description: data.description,
       price: data.price,
-      image: data.image,
       stock: data.stock,
       difficulty: data.difficulty,
+      
+      // Новые поля Hero секции
+      colorStart: data.colorStart,
+      colorMiddle: data.colorMiddle,
+      colorEnd: data.colorEnd,
+      planetImage: data.planetImage,
+      
+      // История игры
+      storyTitle: data.storyTitle,
+      storyDescription: data.storyDescription,
+      storyVideoUrl: data.storyVideoUrl,
+      
+      // Особенности игры
+      featuresImage: data.featuresImage,
+      
+      // Содержание игры
+      materials: data.materials,
+      phrases: data.phrases,
+      characters: data.characters,
+      additional: data.additional,
+      
       metaTitle: data.metaTitle,
       metaDescription: data.metaDescription,
       seoKeywords: data.seoKeywords,
@@ -136,6 +178,14 @@ export class ProductsRepository {
 
     if (data.rules !== undefined) {
       updateData.rules = data.rules as unknown as Prisma.InputJsonValue;
+    }
+
+    if (data.gameFeatures !== undefined) {
+      updateData.gameFeatures = data.gameFeatures as unknown as Prisma.InputJsonValue;
+    }
+
+    if (data.contentImages !== undefined) {
+      updateData.contentImages = data.contentImages as unknown as Prisma.InputJsonValue;
     }
 
     // Обновляем slug если изменилось название

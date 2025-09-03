@@ -122,7 +122,7 @@ async function main() {
       slug: 'moskovskaya-promyshlennost',
       description: 'Настольная игра «Потолкуем»',
       price: 349900, // 3499 рублей в копейках
-      image: '/products/moscow-industry.jpg',
+
       stock: 10,
       difficulty: 'MEDIUM',
       rules: [
@@ -142,7 +142,7 @@ async function main() {
       slug: 'klassika',
       description: 'Настольная игра «Потолкуем»',
       price: 349900,
-      image: '/products/classic.jpg',
+
       stock: 15,
       difficulty: 'EASY',
       rules: [
@@ -162,7 +162,7 @@ async function main() {
       slug: 'po-sibirski',
       description: 'Диалекты',
       price: 149900, // 1499 рублей
-      image: '/products/siberian.jpg',
+
       stock: 8,
       difficulty: 'HARD',
       rules: [
