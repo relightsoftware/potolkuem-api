@@ -33,6 +33,8 @@ export class GameFeatureDto {
   })
   @IsString()
   description: string;
+
+
 }
 
 export class ContentImageDto {
@@ -212,6 +214,15 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   storyVideoUrl?: string;
+
+  @ApiProperty({
+    description: 'URL превью видео истории',
+    example: '/images/video-preview.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  storyVideoPreview?: string;
 
   @ApiProperty({
     description: 'Особенности игры (максимум 3)',

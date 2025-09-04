@@ -48,6 +48,7 @@ export class ProductsRepository {
         storyTitle: data.storyTitle,
         storyDescription: data.storyDescription,
         storyVideoUrl: data.storyVideoUrl,
+        storyVideoPreview: data.storyVideoPreview,
         
         // Особенности игры
         gameFeatures: (data.gameFeatures || []) as unknown as Prisma.InputJsonValue,
@@ -159,6 +160,7 @@ export class ProductsRepository {
       storyTitle: data.storyTitle,
       storyDescription: data.storyDescription,
       storyVideoUrl: data.storyVideoUrl,
+      storyVideoPreview: data.storyVideoPreview,
       
       // Особенности игры
       featuresImage: data.featuresImage,
