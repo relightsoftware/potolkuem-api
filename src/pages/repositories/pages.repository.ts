@@ -103,6 +103,31 @@ export class PagesRepository {
     });
   }
 
+  async findByPathOrType(path?: string, pageType?: string) {
+    let page = null;
+
+    // Если указан путь, ищем по пути ИЛИ по urlSlug
+    if (path) {
+      page = await this.prisma.page.findFirst({
+        where: {
+          OR: [
+            { path },
+            { urlSlug: path }
+          ]
+        }
+      });
+    }
+
+    // Если не найдено по пути (или путь не указан), ищем по типу
+    if (!page && pageType) {
+      page = await this.prisma.page.findFirst({
+        where: { pageType: pageType as any },
+      });
+    }
+
+    return page;
+  }
+
   async update(id: string, data: UpdatePageDto) {
     const updateData: Prisma.PageUpdateInput = {};
 

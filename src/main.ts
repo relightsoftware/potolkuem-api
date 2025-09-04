@@ -6,9 +6,15 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // CORS для админки
+  // CORS для админки и фронтенда
   app.enableCors({
-    origin: ['http://localhost:3001', 'http://localhost:5173', 'https://admin.potolkuem.ru'],
+    origin: [
+      'http://localhost:3000', // Фронтенд
+      'http://localhost:3001', // Админка (если на 3001)
+      'http://localhost:5173', // Vite админка
+      'https://potolkuem.ru',   // Prod фронтенд
+      'https://admin.potolkuem.ru' // Prod админка
+    ],
     credentials: true,
   });
 

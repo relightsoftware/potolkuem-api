@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { PagesService } from './pages.service';
@@ -199,6 +200,27 @@ export class PagesController {
   })
   getSystemPages() {
     return this.pagesService.getSystemPages();
+  }
+
+  @Get('by-path')
+  @ApiOperation({
+    summary: 'Получить страницу по пути',
+    description: 'Возвращает страницу и её SEO настройки по URL пути. Используется для генерации metadata на фронтенде.'
+  })
+  @ApiQuery({ name: 'path', description: 'URL путь страницы', example: '/', required: true })
+  @ApiQuery({ name: 'pageType', description: 'Тип страницы как fallback', required: false })
+  @ApiResponse({
+    status: 200,
+    description: 'Страница найдена успешно',
+    type: PageResponse
+  })
+  @ApiResponse({ status: 404, description: 'Страница не найдена' })
+  findByPath(@Query('path') path?: string, @Query('pageType') pageType?: string) {
+    if (!path && !pageType) {
+      throw new NotFoundException('Не указан ни путь ни тип страницы');
+    }
+    
+    return this.pagesService.findByPathOrType(path, pageType);
   }
 
   @Get(':id')

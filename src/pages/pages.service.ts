@@ -36,6 +36,27 @@ export class PagesService {
     return this.mapToResponse(page);
   }
 
+  async findByPath(path: string): Promise<PageResponse> {
+    const page = await this.pagesRepository.findByPath(path);
+    if (!page) {
+      throw new NotFoundException('Страница не найдена');
+    }
+    return this.mapToResponse(page);
+  }
+
+  async findByPathOrType(path?: string, pageType?: string): Promise<PageResponse | null> {
+    console.log(`[Pages API] Поиск страницы: path="${path}", pageType="${pageType}"`);
+    
+    const page = await this.pagesRepository.findByPathOrType(path, pageType);
+    if (!page) {
+      console.log(`[Pages API] Страница не найдена`);
+      return null;
+    }
+    
+    console.log(`[Pages API] Страница найдена: ${page.name}`);
+    return this.mapToResponse(page);
+  }
+
   async update(id: string, updatePageDto: UpdatePageDto): Promise<PageResponse> {
     // Проверяем, что страница существует
     const existingPage = await this.pagesRepository.findById(id);
