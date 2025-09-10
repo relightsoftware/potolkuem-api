@@ -241,9 +241,14 @@ model Product {
   // Содержание игры
   contentImages    Json?        // [{url: string, position: number}] - 6 картинок с позицией
   materials        String?      // Материалы
-  phrases          String?      // Фразы  
+  phrases          String?      // Фразы
   characters       String?      // Персонажи
   additional       String?      // Дополнительное содержание
+
+  // Картинки упаковки товара
+  packagingFaceImage  String?   // Лицевая сторона коробки (обязательная)
+  packaging3dImage    String?   // 3D картинка упаковки (опциональная)
+  packagingBackImage  String?   // Обратная сторона коробки (опциональная)
   
   // SEO поля
   metaTitle     String?

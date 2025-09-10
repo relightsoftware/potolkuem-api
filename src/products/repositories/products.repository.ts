@@ -65,7 +65,12 @@ export class ProductsRepository {
         phrases: data.phrases,
         characters: data.characters,
         additional: data.additional,
-        
+
+        // Картинки упаковки товара
+        packagingFaceImage: data.packagingFaceImage,
+        packaging3dImage: data.packaging3dImage,
+        packagingBackImage: data.packagingBackImage,
+
         metaTitle: data.metaTitle,
         metaDescription: data.metaDescription,
         seoKeywords: data.seoKeywords,
@@ -180,7 +185,12 @@ export class ProductsRepository {
       phrases: data.phrases,
       characters: data.characters,
       additional: data.additional,
-      
+
+      // Картинки упаковки товара
+      packagingFaceImage: data.packagingFaceImage,
+      packaging3dImage: data.packaging3dImage,
+      packagingBackImage: data.packagingBackImage,
+
       metaTitle: data.metaTitle,
       metaDescription: data.metaDescription,
       seoKeywords: data.seoKeywords,

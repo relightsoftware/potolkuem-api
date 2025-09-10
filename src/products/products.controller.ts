@@ -23,7 +23,7 @@ import { DifficultyLevel } from '@prisma/client';
 
 @ApiTags('Products (Товары)')
 @Controller('admin/products')
-export class ProductsController {
+export class AdminProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Post()

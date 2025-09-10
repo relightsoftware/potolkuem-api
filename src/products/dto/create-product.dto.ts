@@ -319,6 +319,33 @@ export class CreateProductDto {
   additional?: string;
 
   @ApiProperty({
+    description: 'URL лицевой картинки упаковки (обязательная)',
+    example: '/images/packaging/face.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  packagingFaceImage?: string;
+
+  @ApiProperty({
+    description: 'URL 3D картинки упаковки (опциональная)',
+    example: '/images/packaging/3d.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  packaging3dImage?: string;
+
+  @ApiProperty({
+    description: 'URL картинки обратной стороны упаковки (опциональная)',
+    example: '/images/packaging/back.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  packagingBackImage?: string;
+
+  @ApiProperty({
     description: 'Активен ли товар',
     example: true,
     default: true
