@@ -225,6 +225,33 @@ export class CreateProductDto {
   storyVideoPreview?: string;
 
   @ApiProperty({
+    description: 'Заголовок видео блока',
+    example: 'Видео о игре',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  videoTitle?: string;
+
+  @ApiProperty({
+    description: 'Ссылка на видео',
+    example: 'https://youtube.com/watch?v=123',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  videoUrl?: string;
+
+  @ApiProperty({
+    description: 'URL превью видео',
+    example: '/images/video-preview.jpg',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  videoPreview?: string;
+
+  @ApiProperty({
     description: 'Особенности игры (максимум 3)',
     type: [GameFeatureDto],
     required: false

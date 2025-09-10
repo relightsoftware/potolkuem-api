@@ -225,9 +225,14 @@ model Product {
   
   // История игры
   storyTitle       String?      // Заголовок истории
-  storyDescription String?      // Описание истории  
+  storyDescription String?      // Описание истории
   storyVideoUrl    String?      // Ссылка на видео
   storyVideoPreview String?     // URL превью видео
+
+  // Отдельный блок видео
+  videoTitle       String?      // Заголовок видео
+  videoUrl         String?      // Ссылка на видео
+  videoPreview     String?      // URL превью видео
   
   // Особенности игры (3 правила + картинка)
   gameFeatures     Json?        // [{title: string, description: string}] - массив из 3 элементов
