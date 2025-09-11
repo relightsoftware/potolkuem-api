@@ -30,23 +30,35 @@ export class BlogService {
     };
   }
 
-  async findById(id: string): Promise<BlogPostResponse> {
+  async findById(id: string, requirePublished: boolean = false): Promise<BlogPostResponse> {
     const blogPost = await this.blogPostsRepository.findById(id);
     if (!blogPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
+
+    if (requirePublished && !blogPost.isPublished) {
+      throw new NotFoundException('Статья блога не найдена');
+    }
+
     return this.mapToResponse(blogPost);
   }
 
-  async findBySlug(slug: string): Promise<BlogPostResponse> {
+  async findBySlug(slug: string, incrementViews: boolean = false): Promise<BlogPostResponse> {
     const blogPost = await this.blogPostsRepository.findBySlug(slug);
     if (!blogPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
-    
-    // Увеличиваем счетчик просмотров
-    await this.blogPostsRepository.incrementViews(blogPost.id);
-    
+
+    // Проверяем, что статья опубликована для публичного доступа
+    if (!blogPost.isPublished) {
+      throw new NotFoundException('Статья блога не найдена');
+    }
+
+    // Увеличиваем счетчик просмотров только если запрошено
+    if (incrementViews) {
+      await this.blogPostsRepository.incrementViews(blogPost.id);
+    }
+
     return this.mapToResponse(blogPost);
   }
 
@@ -155,6 +167,7 @@ export class BlogService {
       views: blogPost.views,
       likes: blogPost.likes,
       readTime: blogPost.readTime,
+      socialLinks: blogPost.socialLinks as any || {},
       author: {
         id: blogPost.author.id,
         name: blogPost.author.name,

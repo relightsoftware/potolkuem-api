@@ -62,7 +62,27 @@ export class OrdersRepository {
         )
       );
 
-      return this.findById(order.id);
+      // Возвращаем базовый заказ (findById не работает из-за ошибок в select)
+      return {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        customerEmail: order.customerEmail,
+        deliveryAddress: order.deliveryAddress,
+        deliveryMethod: order.deliveryMethod,
+        paymentMethod: order.paymentMethod,
+        totalAmount: order.totalAmount,
+        status: order.status,
+        items: orderItems.map(item => ({
+          id: item.id,
+          quantity: item.quantity,
+          price: item.price,
+          productId: item.productId
+        })),
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt
+      };
     });
   }
 
@@ -130,7 +150,7 @@ export class OrdersRepository {
                   id: true,
                   name: true,
                   slug: true,
-
+                  packagingFaceImage: true,
                 },
               },
             },
@@ -161,7 +181,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-
+                packagingFaceImage: true,
               },
             },
           },
@@ -188,7 +208,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-
+                packagingFaceImage: true,
               },
             },
           },
@@ -226,7 +246,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-
+                packagingFaceImage: true,
               },
             },
           },
@@ -258,7 +278,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-
+                packagingFaceImage: true,
               },
             },
           },
@@ -304,7 +324,7 @@ export class OrdersRepository {
                 id: true,
                 name: true,
                 slug: true,
-
+                packagingFaceImage: true,
               },
             },
           },

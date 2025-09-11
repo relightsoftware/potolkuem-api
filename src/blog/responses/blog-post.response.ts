@@ -86,6 +86,23 @@ export class BlogPostResponse {
   @ApiProperty({ description: 'Время чтения в минутах' })
   readTime: number;
 
+  @ApiProperty({
+    description: 'Ссылки на социальные сети',
+    required: false,
+    example: {
+      telegram: 'https://t.me/potolkuem',
+      vk: 'https://vk.com/potolkuem',
+      youtube: 'https://youtube.com/@potolkuem',
+      instagram: 'https://instagram.com/potolkuem'
+    }
+  })
+  socialLinks?: {
+    telegram?: string;
+    vk?: string;
+    youtube?: string;
+    instagram?: string;
+  };
+
   @ApiProperty({ description: 'Информация об авторе', type: BlogAuthorResponse })
   author: BlogAuthorResponse;
 

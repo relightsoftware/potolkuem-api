@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,61 +8,53 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique
+  id        String     @id @default(uuid())
+  email     String     @unique
   password  String
   name      String
-  role      UserRole @default(EDITOR)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  // Relations
+  role      UserRole   @default(EDITOR)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
   articles  Article[]
   blogPosts BlogPost[]
-  orders    Order[]    // Заказы, обрабатываемые пользователем
+  orders    Order[]
 
   @@map("users")
 }
 
 model Category {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  slug      String   @unique
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-
-  // Relations
-  articles Article[]
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  articles  Article[]
 
   @@map("categories")
 }
 
 model Article {
-  id          String        @id @default(uuid())
-  title       String
-  slug        String        @unique
-  content     String
-  excerpt     String?
-  coverImage  String?       @map("cover_image")
-  status      ArticleStatus @default(DRAFT)
-  isPublished Boolean       @default(false) @map("is_published")
-  publishedAt DateTime?     @map("published_at")
-  createdAt   DateTime      @default(now()) @map("created_at")
-  updatedAt   DateTime      @updatedAt @map("updated_at")
-
-  // SEO fields
-  metaTitle       String? @map("meta_title")
-  metaDescription String? @map("meta_description")
-  metaKeywords    String? @map("meta_keywords")
-  isIndexable     Boolean @default(true) @map("is_indexable")
-
-  // Relations
-  authorId   String   @map("author_id")
-  author     User     @relation(fields: [authorId], references: [id])
-  categoryId String   @map("category_id")
-  category   Category @relation(fields: [categoryId], references: [id])
+  id              String        @id @default(uuid())
+  title           String
+  slug            String        @unique
+  content         String
+  excerpt         String?
+  coverImage      String?       @map("cover_image")
+  status          ArticleStatus @default(DRAFT)
+  isPublished     Boolean       @default(false) @map("is_published")
+  publishedAt     DateTime?     @map("published_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  metaTitle       String?       @map("meta_title")
+  metaDescription String?       @map("meta_description")
+  metaKeywords    String?       @map("meta_keywords")
+  isIndexable     Boolean       @default(true) @map("is_indexable")
+  authorId        String        @map("author_id")
+  categoryId      String        @map("category_id")
+  author          User          @relation(fields: [authorId], references: [id])
+  category        Category      @relation(fields: [categoryId], references: [id])
 
   @@map("articles")
 }
@@ -86,66 +75,125 @@ model ContactForm {
 }
 
 model Page {
-  id          String    @id @default(uuid())
-  name        String    // Название страницы для админки
-  path        String    @unique // URL путь страницы
-  title       String    // Заголовок страницы
-  description String?   // Описание страницы
-  pageType    PageType  // Тип страницы
-  isActive    Boolean   @default(true) @map("is_active")
-  
-  // SEO поля
-  metaTitle       String  @default("") @map("meta_title")
-  metaDescription String  @default("") @map("meta_description")
-  urlSlug         String  @default("") @map("url_slug")
-  altTags         Json    @default("{}") @map("alt_tags") // JSON объект с alt-тегами
-  isIndexable     Boolean @default(true) @map("is_indexable")
-  
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id              String   @id @default(uuid())
+  name            String
+  path            String   @unique
+  title           String
+  description     String?
+  pageType        PageType
+  isActive        Boolean  @default(true) @map("is_active")
+  metaTitle       String   @default("") @map("meta_title")
+  metaDescription String   @default("") @map("meta_description")
+  urlSlug         String   @default("") @map("url_slug")
+  altTags         Json     @default("{}") @map("alt_tags")
+  isIndexable     Boolean  @default(true) @map("is_indexable")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   @@map("pages")
 }
 
 model BlogPost {
-  id       String      @id @default(uuid())
-  title    String      // Заголовок статьи блога
-  slug     String      @unique // URL ЧПУ для публикации (/blog/russian-language-beauty)
-  excerpt  String?     // Краткое описание
-  content  String      @db.Text // Основной контент
-  
-  // Секции статьи с заголовками
-  sections Json @default("[]") // Массив секций: [{ id, title, content, imageUrl?, imageAlt? }]
-  
-  // SEO и метаданные
-  metaTitle       String? @map("meta_title")
-  metaDescription String? @map("meta_description")
-  seoKeywords     String? @map("seo_keywords")
-  altTags         Json    @default("{}") @map("alt_tags") // Alt-теги для изображений
-  
-  // Управление публикацией
-  status      BlogStatus @default(DRAFT)
-  isPublished Boolean    @default(false) @map("is_published")
-  publishedAt DateTime?  @map("published_at")
-  
-  // Изображения
-  coverImage String? @map("cover_image")
-  images     String[] @default([]) // Массив URL изображений
-  
-  // Метрики
-  views     Int @default(0)
-  likes     Int @default(0)
-  readTime  Int @default(0) // Время чтения в минутах
-  
-  // Связи
-  authorId String @map("author_id")
-  author   User   @relation(fields: [authorId], references: [id])
-  
-  // Временные метки
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id              String     @id @default(uuid())
+  title           String
+  slug            String     @unique
+  excerpt         String?
+  content         String
+  sections        Json       @default("[]")
+  metaTitle       String?    @map("meta_title")
+  metaDescription String?    @map("meta_description")
+  seoKeywords     String?    @map("seo_keywords")
+  altTags         Json       @default("{}") @map("alt_tags")
+  status          BlogStatus @default(DRAFT)
+  isPublished     Boolean    @default(false) @map("is_published")
+  publishedAt     DateTime?  @map("published_at")
+  coverImage      String?    @map("cover_image")
+  images          String[]   @default([])
+  views           Int        @default(0)
+  likes           Int        @default(0)
+  readTime        Int        @default(0)
+  socialLinks     Json?      @map("social_links")
+  authorId        String     @map("author_id")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+  author          User       @relation(fields: [authorId], references: [id])
 
   @@map("blog_posts")
+}
+
+model Product {
+  id                 String          @id @default(uuid())
+  name               String
+  slug               String          @unique
+  description        String?
+  price              Int
+  stock              Int             @default(0)
+  difficulty         DifficultyLevel @default(MEDIUM)
+  rules              Json?
+  metaTitle          String?
+  metaDescription    String?
+  seoKeywords        String?
+  isActive           Boolean         @default(true)
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+  additional         String?
+  characters         String?
+  contentImages      Json?
+  featuresImage      String?
+  gameFeatures       Json?
+  materials          String?
+  phrases            String?
+  planetImage        String?
+  storyDescription   String?
+  storyTitle         String?
+  storyVideoUrl      String?
+  colorEnd           String?
+  colorMiddle        String?
+  colorStart         String?
+  storyVideoPreview  String?
+  videoPreview       String?
+  videoTitle         String?
+  videoUrl           String?
+  packaging3dImage   String?
+  packagingBackImage String?
+  packagingFaceImage String?
+  orderItems         OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id              String         @id @default(uuid())
+  orderNumber     String         @unique
+  customerName    String
+  customerPhone   String
+  customerEmail   String
+  deliveryAddress String
+  deliveryMethod  DeliveryMethod
+  paymentMethod   PaymentMethod
+  totalAmount     Int
+  status          OrderStatus    @default(PENDING)
+  adminComments   Json?
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  processedById   String?
+  items           OrderItem[]
+  processedBy     User?          @relation(fields: [processedById], references: [id])
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  quantity  Int
+  price     Int
+  orderId   String
+  productId String
+  createdAt DateTime @default(now()) @map("created_at")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
 }
 
 enum UserRole {
@@ -184,133 +232,25 @@ enum BlogStatus {
 }
 
 enum OrderStatus {
-  PENDING      // В ожидании
-  PROCESSING   // В работе  
-  COMPLETED    // Завершен
-  CANCELLED    // Отменен
+  PENDING
+  PROCESSING
+  COMPLETED
+  CANCELLED
 }
 
 enum DeliveryMethod {
-  COURIER    // Курьер
-  CDEK       // CDEK
+  COURIER
+  CDEK
 }
 
 enum PaymentMethod {
-  YANDEX_PAY // Яндекс.Пэй
-  SBER_PAY   // SberPay
-  CARD       // Банковская карта
+  YANDEX_PAY
+  SBER_PAY
+  CARD
 }
 
 enum DifficultyLevel {
-  EASY       // Легкий
-  MEDIUM     // Средний
-  HARD       // Сложный
-}
-
-model Product {
-  id            String          @id @default(uuid())
-  name          String          // Название товара
-  slug          String          @unique // URL ЧПУ
-  description   String?         // Описание/подзаголовок
-  price         Int             // Цена в копейках
-  stock         Int             @default(0) // Количество на складе
-  difficulty    DifficultyLevel @default(MEDIUM) // Уровень сложности
-  rules         Json?           // Массив правил [{title: string, description: string}]
-  
-  // Новые поля Hero секции
-  colorStart    String?         // Начальный цвет градиента (hex код)
-  colorMiddle   String?         // Средний цвет градиента (hex код)  
-  colorEnd      String?         // Конечный цвет градиента (hex код)
-  planetImage   String?         // URL картинки планеты
-  
-  // История игры
-  storyTitle       String?      // Заголовок истории
-  storyDescription String?      // Описание истории
-  storyVideoUrl    String?      // Ссылка на видео
-  storyVideoPreview String?     // URL превью видео
-
-  // Отдельный блок видео
-  videoTitle       String?      // Заголовок видео
-  videoUrl         String?      // Ссылка на видео
-  videoPreview     String?      // URL превью видео
-  
-  // Особенности игры (3 правила + картинка)
-  gameFeatures     Json?        // [{title: string, description: string}] - массив из 3 элементов
-  featuresImage    String?      // URL картинки для особенностей
-  
-  // Содержание игры
-  contentImages    Json?        // [{url: string, position: number}] - 6 картинок с позицией
-  materials        String?      // Материалы
-  phrases          String?      // Фразы
-  characters       String?      // Персонажи
-  additional       String?      // Дополнительное содержание
-
-  // Картинки упаковки товара
-  packagingFaceImage  String?   // Лицевая сторона коробки (обязательная)
-  packaging3dImage    String?   // 3D картинка упаковки (опциональная)
-  packagingBackImage  String?   // Обратная сторона коробки (опциональная)
-  
-  // SEO поля
-  metaTitle     String?
-  metaDescription String?
-  seoKeywords   String?
-  
-  // Системные поля
-  isActive      Boolean         @default(true)
-  createdAt     DateTime        @default(now()) @map("created_at")
-  updatedAt     DateTime        @updatedAt @map("updated_at")
-  
-  // Связи
-  orderItems    OrderItem[]
-
-  @@map("products")
-}
-
-model Order {
-  id              String         @id @default(uuid())
-  orderNumber     String         @unique // Номер заказа
-  
-  // Личные данные покупателя
-  customerName    String         // Имя
-  customerPhone   String         // Телефон
-  customerEmail   String         // Email
-  
-  // Адрес доставки
-  deliveryAddress String         // Адрес
-  deliveryMethod  DeliveryMethod // Способ доставки
-  
-  // Оплата
-  paymentMethod   PaymentMethod  // Способ оплаты
-  totalAmount     Int            // Общая сумма в копейках
-  
-  // Статус и обработка
-  status          OrderStatus    @default(PENDING)
-  adminComments   Json?          // Комментарии администратора [{comment: string, createdAt: string, author: string}]
-  
-  // Системные поля
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-  
-  // Связи
-  items           OrderItem[]
-  processedBy     User?          @relation(fields: [processedById], references: [id])
-  processedById   String?
-
-  @@map("orders")
-}
-
-model OrderItem {
-  id        String  @id @default(uuid())
-  quantity  Int     // Количество
-  price     Int     // Цена за единицу на момент заказа
-  
-  // Связи
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderId   String
-  product   Product @relation(fields: [productId], references: [id])
-  productId String
-  
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@map("order_items")
+  EASY
+  MEDIUM
+  HARD
 }

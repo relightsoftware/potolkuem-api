@@ -156,4 +156,23 @@ export class CreateBlogPostDto {
   @IsInt()
   @Type(() => Number)
   readTime?: number;
+
+  @ApiProperty({
+    description: 'Ссылки на социальные сети',
+    required: false,
+    example: {
+      telegram: 'https://t.me/potolkuem',
+      vk: 'https://vk.com/potolkuem',
+      youtube: 'https://youtube.com/@potolkuem',
+      instagram: 'https://instagram.com/potolkuem'
+    }
+  })
+  @IsOptional()
+  @IsObject()
+  socialLinks?: {
+    telegram?: string;
+    vk?: string;
+    youtube?: string;
+    instagram?: string;
+  };
 }
