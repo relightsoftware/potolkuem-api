@@ -88,7 +88,21 @@ export class ProductsService {
     // Проверяем существование товара
     await this.findById(id);
 
-    return this.productsRepository.delete(id);
+    try {
+      return await this.productsRepository.delete(id);
+    } catch (error) {
+      if (error.message && error.message.includes('используется в')) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  async checkCanDelete(id: string): Promise<{ canDelete: boolean; ordersCount: number }> {
+    // Проверяем существование товара
+    await this.findById(id);
+    
+    return this.productsRepository.checkProductUsageInOrders(id);
   }
 
   async getStats(): Promise<ProductStats> {

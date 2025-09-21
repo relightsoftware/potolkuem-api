@@ -236,9 +236,29 @@ export class ProductsRepository {
   }
 
   async delete(id: string): Promise<any> {
+    // Проверяем, используется ли товар в заказах
+    const orderItemsCount = await this.prisma.orderItem.count({
+      where: { productId: id },
+    });
+
+    if (orderItemsCount > 0) {
+      throw new Error(`Товар нельзя удалить, так как он используется в ${orderItemsCount} заказе(ах)`);
+    }
+
     return this.prisma.product.delete({
       where: { id },
     });
+  }
+
+  async checkProductUsageInOrders(id: string): Promise<{ canDelete: boolean; ordersCount: number }> {
+    const ordersCount = await this.prisma.orderItem.count({
+      where: { productId: id },
+    });
+
+    return {
+      canDelete: ordersCount === 0,
+      ordersCount,
+    };
   }
 
   async getStats(): Promise<ProductStats> {

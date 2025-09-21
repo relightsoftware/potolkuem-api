@@ -272,10 +272,44 @@ export class AdminProductsController {
     return this.productsService.updateActiveStatus(id, updateStatusDto.isActive);
   }
 
+  @Get(':id/can-delete')
+  @ApiOperation({ 
+    summary: 'Проверить возможность удаления товара',
+    description: 'Проверяет, можно ли удалить товар (не используется ли в заказах). Используется для предупреждения пользователя перед удалением.'
+  })
+  @ApiParam({ 
+    name: 'id', 
+    description: 'Уникальный ID товара',
+    example: '550e8400-e29b-41d4-a716-446655440000'
+  })
+  @ApiResponse({ 
+    status: 200, 
+    description: 'Результат проверки возможности удаления',
+    schema: {
+      type: 'object',
+      properties: {
+        canDelete: {
+          type: 'boolean',
+          description: 'Можно ли удалить товар',
+          example: false
+        },
+        ordersCount: {
+          type: 'number',
+          description: 'Количество заказов с этим товаром',
+          example: 3
+        }
+      }
+    }
+  })
+  @ApiResponse({ status: 404, description: 'Товар не найден' })
+  checkCanDelete(@Param('id', ParseUUIDPipe) id: string) {
+    return this.productsService.checkCanDelete(id);
+  }
+
   @Delete(':id')
   @ApiOperation({ 
     summary: 'Удалить товар',
-    description: 'Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление может быть невозможно.'
+    description: 'Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление невозможно.'
   })
   @ApiParam({ 
     name: 'id', 

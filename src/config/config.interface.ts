@@ -7,4 +7,11 @@ export interface AppConfig {
     secret: string;
     expiresIn: string;
   };
+  s3: {
+    accessKeyId: string;
+    secretAccessKey: string;
+    endpoint: string;
+    region: string;
+    bucket: string;
+  };
 }

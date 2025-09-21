@@ -17,6 +17,26 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   JWT_SECRET: string;
+
+  @IsString()
+  @IsNotEmpty()
+  S3_ACCESS_KEY_ID: string;
+
+  @IsString()
+  @IsNotEmpty()
+  S3_SECRET_ACCESS_KEY: string;
+
+  @IsString()
+  @IsNotEmpty()
+  S3_ENDPOINT: string;
+
+  @IsString()
+  @IsNotEmpty()
+  S3_REGION: string;
+
+  @IsString()
+  @IsNotEmpty()
+  S3_BUCKET: string;
 }
 
 export function validate(config: Record<string, unknown>) {
