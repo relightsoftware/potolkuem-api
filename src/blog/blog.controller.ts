@@ -231,12 +231,12 @@ export class BlogController {
   @ApiResponse({ status: 404, description: 'Статья не найдена' })
   @ApiResponse({ status: 403, description: 'Недостаточно прав для редактирования' })
   @ApiResponse({ status: 409, description: 'Статья с таким URL уже существует' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateBlogPostDto: UpdateBlogPostDto,
   ) {
     // TODO: Получать userId из JWT токена
-    const userId = 'temp-user-id';
+    const userId = await this.getDefaultAuthor();
     return this.blogService.update(id, updateBlogPostDto, userId);
   }
 
@@ -351,9 +351,9 @@ export class BlogController {
   @ApiResponse({ status: 404, description: 'Статья не найдена' })
   @ApiResponse({ status: 403, description: 'Недостаточно прав для удаления статьи' })
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseUUIDPipe) id: string) {
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
     // TODO: Получать userId из JWT токена
-    const userId = 'temp-user-id';
+    const userId = await this.getDefaultAuthor();
     return this.blogService.remove(id, userId);
   }
 }

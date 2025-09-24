@@ -109,9 +109,9 @@ export class CreateBlogPostDto {
   seoKeywords?: string;
 
   @ApiProperty({ 
-    description: 'Alt-теги для изображений в JSON формате',
+    description: 'Alt-теги для изображений и настройки в JSON формате',
     required: false,
-    example: { '.hero-image': 'Главное изображение статьи', '.gallery img': 'Изображение из галереи' }
+    example: { '.hero-image': 'Главное изображение статьи', 'imageStyle': 'WITH_PADDING' }
   })
   @IsOptional()
   @IsObject()
@@ -125,7 +125,7 @@ export class CreateBlogPostDto {
     }
     return value || {};
   })
-  altTags?: Record<string, string>;
+  altTags?: Record<string, any>;
 
   @ApiProperty({ 
     description: 'Статус публикации', 
@@ -140,6 +140,7 @@ export class CreateBlogPostDto {
   @IsOptional()
   @IsString()
   coverImage?: string;
+
 
   @ApiProperty({ 
     description: 'Массив URL изображений статьи', 
