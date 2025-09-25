@@ -98,7 +98,7 @@ model BlogPost {
   title           String
   slug            String     @unique
   excerpt         String?
-  content         String
+  content         String?
   sections        Json       @default("[]")
   metaTitle       String?    @map("meta_title")
   metaDescription String?    @map("meta_description")
@@ -112,7 +112,7 @@ model BlogPost {
   views           Int        @default(0)
   likes           Int        @default(0)
   readTime        Int        @default(0)
-  socialLinks     Json?      @map("social_links")
+  socialLinks     Json?      @default("{}") @map("social_links")
   authorId        String     @map("author_id")
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")

@@ -65,13 +65,14 @@ export class CreateBlogPostDto {
   @MaxLength(500, { message: 'Краткое описание должно быть не более 500 символов' })
   excerpt?: string;
 
-  @ApiProperty({ 
-    description: 'Основное содержимое статьи в markdown или HTML', 
+  @ApiProperty({
+    description: 'Основное содержимое статьи в markdown или HTML',
+    required: false,
     example: 'Когда вы в последний раз слышали, как человек использует слово «некстати»?...'
   })
+  @IsOptional()
   @IsString()
-  @MinLength(100, { message: 'Содержимое должно содержать минимум 100 символов' })
-  content: string;
+  content?: string;
 
   @ApiProperty({ 
     description: 'Массив секций статьи с заголовками', 
@@ -165,7 +166,7 @@ export class CreateBlogPostDto {
       telegram: 'https://t.me/potolkuem',
       vk: 'https://vk.com/potolkuem',
       youtube: 'https://youtube.com/@potolkuem',
-      instagram: 'https://instagram.com/potolkuem'
+      yandexZen: 'https://zen.yandex.ru/potolkuem'
     }
   })
   @IsOptional()
@@ -174,6 +175,6 @@ export class CreateBlogPostDto {
     telegram?: string;
     vk?: string;
     youtube?: string;
-    instagram?: string;
+    yandexZen?: string;
   };
 }

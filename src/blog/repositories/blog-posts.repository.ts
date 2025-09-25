@@ -39,7 +39,8 @@ export class BlogPostsRepository {
       publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
       coverImage: data.coverImage,
       images: data.images || [],
-      readTime: data.readTime || this.calculateReadTime(data.content),
+      readTime: data.readTime || (data.content ? this.calculateReadTime(data.content) : 0),
+      socialLinks: (data.socialLinks || {}) as Prisma.InputJsonValue,
       author: {
         connect: { id: authorId }
       }
@@ -77,7 +78,7 @@ export class BlogPostsRepository {
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
-        { content: { contains: search, mode: 'insensitive' } },
+        { content: { not: null, contains: search, mode: 'insensitive' } },
         { excerpt: { contains: search, mode: 'insensitive' } },
         { slug: { contains: search, mode: 'insensitive' } },
       ];
@@ -186,6 +187,7 @@ export class BlogPostsRepository {
     if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;
     if (data.images !== undefined) updateData.images = data.images;
     if (data.readTime !== undefined) updateData.readTime = data.readTime;
+    if (data.socialLinks !== undefined) updateData.socialLinks = data.socialLinks as Prisma.InputJsonValue;
 
     return this.prisma.blogPost.update({
       where: { id },
@@ -309,7 +311,8 @@ export class BlogPostsRepository {
       .substring(0, 100);           // Ограничиваем длину
   }
 
-  private calculateReadTime(content: string): number {
+  private calculateReadTime(content?: string): number {
+    if (!content) return 0;
     const wordsPerMinute = 200; // Средняя скорость чтения
     const words = content.split(/\s+/).length;
     return Math.ceil(words / wordsPerMinute);
