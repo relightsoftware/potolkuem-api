@@ -292,6 +292,15 @@ export class CreateProductDto {
   materials?: string;
 
   @ApiProperty({
+    description: 'Лейбл блока материалов',
+    example: 'Материалы',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  materialsLabel?: string;
+
+  @ApiProperty({
     description: 'Фразы из игры',
     example: 'Потолкуем о важном',
     required: false
@@ -299,6 +308,15 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   phrases?: string;
+
+  @ApiProperty({
+    description: 'Лейбл блока фраз',
+    example: 'Фразы',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  phrasesLabel?: string;
 
   @ApiProperty({
     description: 'Персонажи игры',
@@ -310,6 +328,15 @@ export class CreateProductDto {
   characters?: string;
 
   @ApiProperty({
+    description: 'Лейбл блока персонажей',
+    example: 'Персонажи',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  charactersLabel?: string;
+
+  @ApiProperty({
     description: 'Дополнительное содержание',
     example: 'Бонусные правила и варианты игры',
     required: false
@@ -317,6 +344,15 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   additional?: string;
+
+  @ApiProperty({
+    description: 'Лейбл блока дополнительного содержания',
+    example: 'Дополнительное содержание',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  additionalLabel?: string;
 
   @ApiProperty({
     description: 'URL лицевой картинки упаковки (обязательная)',

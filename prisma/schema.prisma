@@ -137,12 +137,16 @@ model Product {
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
   additional         String?
+  additionalLabel    String? @map("additional_label")
   characters         String?
+  charactersLabel    String? @map("characters_label")
   contentImages      Json?
   featuresImage      String?
   gameFeatures       Json?
   materials          String?
+  materialsLabel     String? @map("materials_label")
   phrases            String?
+  phrasesLabel       String? @map("phrases_label")
   planetImage        String?
   storyDescription   String?
   storyTitle         String?

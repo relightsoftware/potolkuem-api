@@ -29,6 +29,7 @@ export class ProductsService {
 
     return {
       ...result,
+      data: result.data.map(product => this.transformProductResponse(product)),
       page,
       limit,
       totalPages,
@@ -37,22 +38,32 @@ export class ProductsService {
 
   async findById(id: string) {
     const product = await this.productsRepository.findById(id);
-    
+
     if (!product) {
       throw new NotFoundException('Товар не найден');
     }
 
-    return product;
+    return this.transformProductResponse(product);
   }
 
   async findBySlug(slug: string) {
     const product = await this.productsRepository.findBySlug(slug);
-    
+
     if (!product) {
       throw new NotFoundException('Товар не найден');
     }
 
-    return product;
+    return this.transformProductResponse(product);
+  }
+
+  private transformProductResponse(product: any) {
+    return {
+      ...product,
+      materialsLabel: product.materialsLabel || 'Материалы',
+      phrasesLabel: product.phrasesLabel || 'Фразы',
+      charactersLabel: product.charactersLabel || 'Персонажи',
+      additionalLabel: product.additionalLabel || 'Дополнительное содержание',
+    };
   }
 
   async update(id: string, updateProductDto: UpdateProductDto) {
@@ -67,21 +78,24 @@ export class ProductsService {
       }
     }
 
-    return this.productsRepository.update(id, updateProductDto);
+    const updatedProduct = await this.productsRepository.update(id, updateProductDto);
+    return this.transformProductResponse(updatedProduct);
   }
 
   async updateStock(id: string, stock: number) {
     // Проверяем существование товара
     await this.findById(id);
 
-    return this.productsRepository.updateStock(id, stock);
+    const updatedProduct = await this.productsRepository.updateStock(id, stock);
+    return this.transformProductResponse(updatedProduct);
   }
 
   async updateActiveStatus(id: string, isActive: boolean) {
     // Проверяем существование товара
     await this.findById(id);
 
-    return this.productsRepository.updateActiveStatus(id, isActive);
+    const updatedProduct = await this.productsRepository.updateActiveStatus(id, isActive);
+    return this.transformProductResponse(updatedProduct);
   }
 
   async delete(id: string) {

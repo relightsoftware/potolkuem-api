@@ -102,6 +102,34 @@ export class ProductResponse {
   isActive: boolean;
 
   @ApiProperty({
+    description: 'Лейбл блока материалов',
+    example: 'Материалы',
+    nullable: true
+  })
+  materialsLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока фраз',
+    example: 'Фразы',
+    nullable: true
+  })
+  phrasesLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока персонажей',
+    example: 'Персонажи',
+    nullable: true
+  })
+  charactersLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока дополнительного содержания',
+    example: 'Дополнительное содержание',
+    nullable: true
+  })
+  additionalLabel: string | null;
+
+  @ApiProperty({
     description: 'Дата создания товара',
     example: '2024-01-15T10:30:00.000Z'
   })

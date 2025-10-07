@@ -62,9 +62,13 @@ export class ProductsRepository {
         // Содержание игры
         contentImages: (data.contentImages || []) as unknown as Prisma.InputJsonValue,
         materials: data.materials,
+        materialsLabel: data.materialsLabel,
         phrases: data.phrases,
+        phrasesLabel: data.phrasesLabel,
         characters: data.characters,
+        charactersLabel: data.charactersLabel,
         additional: data.additional,
+        additionalLabel: data.additionalLabel,
 
         // Картинки упаковки товара
         packagingFaceImage: data.packagingFaceImage,
@@ -182,9 +186,13 @@ export class ProductsRepository {
       
       // Содержание игры
       materials: data.materials,
+      materialsLabel: data.materialsLabel,
       phrases: data.phrases,
+      phrasesLabel: data.phrasesLabel,
       characters: data.characters,
+      charactersLabel: data.charactersLabel,
       additional: data.additional,
+      additionalLabel: data.additionalLabel,
 
       // Картинки упаковки товара
       packagingFaceImage: data.packagingFaceImage,
@@ -208,6 +216,22 @@ export class ProductsRepository {
 
     if (data.contentImages !== undefined) {
       updateData.contentImages = data.contentImages as unknown as Prisma.InputJsonValue;
+    }
+
+    if (data.materialsLabel !== undefined) {
+      updateData.materialsLabel = data.materialsLabel;
+    }
+
+    if (data.phrasesLabel !== undefined) {
+      updateData.phrasesLabel = data.phrasesLabel;
+    }
+
+    if (data.charactersLabel !== undefined) {
+      updateData.charactersLabel = data.charactersLabel;
+    }
+
+    if (data.additionalLabel !== undefined) {
+      updateData.additionalLabel = data.additionalLabel;
     }
 
     // Обновляем slug если изменилось название
