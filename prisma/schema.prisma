@@ -128,7 +128,7 @@ model Product {
   description        String?
   price              Int
   stock              Int             @default(0)
-  difficulty         DifficultyLevel @default(MEDIUM)
+  difficulty         Int             @default(3)
   rules              Json?
   metaTitle          String?
   metaDescription    String?
@@ -251,11 +251,5 @@ enum PaymentMethod {
   YANDEX_PAY
   SBER_PAY
   CARD
-}
-
-enum DifficultyLevel {
-  EASY
-  MEDIUM
-  HARD
 }
 

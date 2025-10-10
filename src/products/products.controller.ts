@@ -19,7 +19,6 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto, UpdateProductStockDto, UpdateProductActiveStatusDto } from './dto/update-product.dto';
 import { ProductFilters } from './repositories/products.repository';
 import { ProductResponse, PaginatedProductsResponse, ProductStatsResponse } from './responses/product.response';
-import { DifficultyLevel } from '@prisma/client';
 
 @ApiTags('Products (Товары)')
 @Controller('admin/products')
@@ -74,8 +73,8 @@ export class AdminProductsController {
   @ApiQuery({ 
     name: 'difficulty', 
     required: false, 
-    description: 'Фильтр по уровню сложности',
-    enum: DifficultyLevel
+    description: 'Фильтр по уровню сложности (от 1 до 5)',
+    type: Number
   })
   @ApiQuery({ 
     name: 'isActive', 
@@ -110,7 +109,7 @@ export class AdminProductsController {
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('search') search?: string,
-    @Query('difficulty') difficulty?: DifficultyLevel,
+    @Query('difficulty') difficulty?: number,
     @Query('isActive') isActive?: boolean,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,

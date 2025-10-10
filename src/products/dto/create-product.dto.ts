@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsInt, Min, IsBoolean, IsEnum, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsInt, Min, Max, IsBoolean, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { DifficultyLevel } from '@prisma/client';
 
 export class ProductRuleDto {
   @ApiProperty({
@@ -105,14 +104,17 @@ export class CreateProductDto {
   stock?: number;
 
   @ApiProperty({
-    description: 'Уровень сложности',
-    enum: DifficultyLevel,
-    example: DifficultyLevel.MEDIUM,
-    default: DifficultyLevel.MEDIUM
+    description: 'Уровень сложности (от 1 до 5 звезд)',
+    example: 3,
+    minimum: 1,
+    maximum: 5,
+    default: 3
   })
   @IsOptional()
-  @IsEnum(DifficultyLevel)
-  difficulty?: DifficultyLevel;
+  @IsInt()
+  @Min(1, { message: 'Сложность должна быть от 1 до 5' })
+  @Max(5, { message: 'Сложность должна быть от 1 до 5' })
+  difficulty?: number;
 
   @ApiProperty({
     description: 'Правила игры',

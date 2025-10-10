@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, DifficultyLevel } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProductDto, ProductRuleDto } from '../dto/create-product.dto';
 import { UpdateProductDto } from '../dto/update-product.dto';
 
 export interface ProductFilters {
   search?: string;
-  difficulty?: DifficultyLevel;
+  difficulty?: number;
   isActive?: boolean;
   minPrice?: number;
   maxPrice?: number;
@@ -35,7 +35,7 @@ export class ProductsRepository {
         description: data.description,
         price: data.price,
         stock: data.stock || 0,
-        difficulty: data.difficulty || DifficultyLevel.MEDIUM,
+        difficulty: data.difficulty || 3,
         rules: (data.rules || []) as unknown as Prisma.InputJsonValue,
         
         // Новые поля Hero секции
