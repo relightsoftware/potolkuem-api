@@ -1,12 +1,17 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { OrdersRepository, OrderFilters, OrderStats } from './repositories/orders.repository';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { OrderStatus } from '@prisma/client';
+import { PromoCodesService } from '../promo-codes/promo-codes.service';
 
 @Injectable()
 export class OrdersService {
-  constructor(private ordersRepository: OrdersRepository) {}
+  constructor(
+    private ordersRepository: OrdersRepository,
+    @Inject(forwardRef(() => PromoCodesService))
+    private promoCodesService: PromoCodesService
+  ) {}
 
   async create(createOrderDto: CreateOrderDto) {
     // Валидация товаров в заказе
@@ -14,17 +19,37 @@ export class OrdersService {
       throw new BadRequestException('Заказ должен содержать хотя бы один товар');
     }
 
-    // Проверяем корректность общей суммы
+    // Проверяем корректность общей суммы без учета скидки
     const calculatedTotal = createOrderDto.items.reduce(
       (sum, item) => sum + (item.price * item.quantity),
       0
     );
 
-    if (calculatedTotal !== createOrderDto.totalAmount) {
-      throw new BadRequestException('Общая сумма заказа не соответствует сумме товаров');
+    let discount = 0;
+    let promoCodeId: string | undefined;
+
+    // Проверяем и применяем промокод если он есть
+    if (createOrderDto.promoCode) {
+      const validation = await this.promoCodesService.validatePromoCode(createOrderDto.promoCode);
+      
+      if (!validation.valid) {
+        throw new BadRequestException(validation.message || 'Промокод недействителен');
+      }
+
+      discount = Math.round((calculatedTotal * validation.discount!) / 100);
+      promoCodeId = validation.promoCodeId;
     }
 
-    return this.ordersRepository.create(createOrderDto);
+    const finalTotal = calculatedTotal - discount;
+
+    // Проверяем что итоговая сумма совпадает
+    if (finalTotal !== createOrderDto.totalAmount) {
+      throw new BadRequestException(
+        `Общая сумма заказа не соответствует расчетной. Ожидается: ${finalTotal}, получено: ${createOrderDto.totalAmount}`
+      );
+    }
+
+    return this.ordersRepository.create(createOrderDto, discount, promoCodeId);
   }
 
   async findMany(

@@ -176,13 +176,17 @@ model Order {
   deliveryMethod  DeliveryMethod
   paymentMethod   PaymentMethod
   totalAmount     Int
+  discount        Int            @default(0)
+  promoCode       String?
   status          OrderStatus    @default(PENDING)
   adminComments   Json?
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
   processedById   String?
+  promoCodeId     String?
   items           OrderItem[]
   processedBy     User?          @relation(fields: [processedById], references: [id])
+  appliedPromoCode PromoCode?   @relation(fields: [promoCodeId], references: [id])
 
   @@map("orders")
 }
@@ -251,5 +255,19 @@ enum PaymentMethod {
   YANDEX_PAY
   SBER_PAY
   CARD
+}
+
+model PromoCode {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  discount    Int
+  maxUses     Int      @default(0) @map("max_uses")
+  usedCount   Int      @default(0) @map("used_count")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  orders      Order[]
+
+  @@map("promo_codes")
 }
 

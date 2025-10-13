@@ -122,6 +122,19 @@ export class OrderResponse {
   totalAmount: number;
 
   @ApiProperty({
+    description: 'Размер скидки в копейках',
+    example: 69980
+  })
+  discount: number;
+
+  @ApiProperty({
+    description: 'Примененный промокод',
+    example: 'SUMMER24',
+    nullable: true
+  })
+  promoCode: string | null;
+
+  @ApiProperty({
     description: 'Статус заказа',
     enum: OrderStatus,
     example: OrderStatus.PENDING

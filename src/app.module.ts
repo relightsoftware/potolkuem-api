@@ -12,6 +12,7 @@ import { BlogModule } from './blog/blog.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
 import { UploadModule } from './upload/upload.module';
+import { PromoCodesModule } from './promo-codes/promo-codes.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { UploadModule } from './upload/upload.module';
     ProductsModule,
     OrdersModule,
     UploadModule,
+    PromoCodesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
