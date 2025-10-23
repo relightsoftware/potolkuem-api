@@ -13,14 +13,18 @@ import {
   ParseIntPipe,
   ParseBoolPipe,
   NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto, UpdateProductStockDto, UpdateProductActiveStatusDto } from './dto/update-product.dto';
 import { ProductFilters } from './repositories/products.repository';
 import { ProductResponse, PaginatedProductsResponse, ProductStatsResponse } from './responses/product.response';
 import { DifficultyLevel } from '@prisma/client';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 // Захардкоженные продукты
 const HARDCODED_PRODUCTS = [
@@ -253,6 +257,8 @@ const HARDCODED_PRODUCTS = [
 
 @ApiTags('Products (Товары)')
 @Controller('admin/products')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@ApiBearerAuth()
 export class AdminProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
@@ -593,9 +599,10 @@ export class AdminProductsController {
   }
 
   @Delete(':id')
+  @Roles('ADMIN')  // Только администраторы могут удалять товары
   @ApiOperation({ 
     summary: 'Удалить товар',
-    description: 'Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление невозможно.'
+    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление невозможно.'
   })
   @ApiParam({ 
     name: 'id', 

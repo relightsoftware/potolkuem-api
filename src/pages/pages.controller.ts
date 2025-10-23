@@ -11,23 +11,30 @@ import {
   HttpStatus,
   ParseUUIDPipe,
   NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 import { PagesService } from './pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto, UpdatePageSEOSettingsDto } from './dto/update-page.dto';
 import { PageFilters } from './repositories/pages.repository';
 import { PageResponse, PaginatedPagesResponse } from './responses/page.response';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @ApiTags('Pages (Страницы)')
 @Controller('admin/pages')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@Roles('ADMIN')  // Весь контроллер доступен только администраторам
+@ApiBearerAuth()
 export class PagesController {
   constructor(private readonly pagesService: PagesService) {}
 
   @Post()
   @ApiOperation({ 
     summary: 'Создать новую страницу',
-    description: 'Создает новую страницу сайта с SEO настройками. Используется для создания кастомных страниц помимо системных.'
+    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Создает новую страницу сайта с SEO настройками. Используется для создания кастомных страниц помимо системных.'
   })
   @ApiBody({
     type: CreatePageDto,

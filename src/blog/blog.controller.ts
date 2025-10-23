@@ -10,17 +10,24 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 import { BlogService } from './blog.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { UpdateBlogPostDto, PublishBlogPostDto, ChangeBlogStatusDto } from './dto/update-blog-post.dto';
 import { BlogPostFilters } from './repositories/blog-posts.repository';
 import { BlogPostResponse, PaginatedBlogPostsResponse, BlogStatsResponse } from './responses/blog-post.response';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { GetUser } from '../auth/decorators/get-user.decorator';
 
 @ApiTags('Blog (Блог)')
 @Controller('admin/blog')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@ApiBearerAuth()
 export class BlogController {
   constructor(
     private readonly blogService: BlogService,
@@ -76,19 +83,12 @@ export class BlogController {
   })
   @ApiResponse({ status: 400, description: 'Неверные данные запроса' })
   @ApiResponse({ status: 409, description: 'Статья с таким URL уже существует' })
-  async create(@Body() createBlogPostDto: CreateBlogPostDto) {
-    // TODO: Получать authorId из JWT токена
-    // Пока используем первого пользователя из seed данных
-    const authorId = await this.getDefaultAuthor();
+  async create(
+    @Body() createBlogPostDto: CreateBlogPostDto,
+    @GetUser() user: any
+  ) {
+    const authorId = user.id;
     return this.blogService.create(createBlogPostDto, authorId);
-  }
-
-  private async getDefaultAuthor(): Promise<string> {
-    // Получаем первого админа из БД
-    const admin = await this.prisma.user.findFirst({
-      where: { role: 'ADMIN' }
-    });
-    return admin?.id || 'admin-not-found';
   }
 
   @Get()
@@ -234,10 +234,9 @@ export class BlogController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateBlogPostDto: UpdateBlogPostDto,
+    @GetUser() user: any
   ) {
-    // TODO: Получать userId из JWT токена
-    const userId = await this.getDefaultAuthor();
-    return this.blogService.update(id, updateBlogPostDto, userId);
+    return this.blogService.update(id, updateBlogPostDto, user.id);
   }
 
   @Patch(':id/status')
@@ -342,18 +341,20 @@ export class BlogController {
   }
 
   @Delete(':id')
+  @Roles('ADMIN')  // Только администраторы могут удалять статьи
   @ApiOperation({ 
     summary: 'Удалить статью блога',
-    description: 'Полностью удаляет статью блога из системы. Только автор может удалить свою статью. Внимание: операция необратима!'
+    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Полностью удаляет статью блога из системы. Внимание: операция необратима!'
   })
   @ApiParam({ name: 'id', description: 'UUID идентификатор статьи', example: '550e8400-e29b-41d4-a716-446655440000' })
   @ApiResponse({ status: 204, description: 'Статья успешно удалена' })
   @ApiResponse({ status: 404, description: 'Статья не найдена' })
-  @ApiResponse({ status: 403, description: 'Недостаточно прав для удаления статьи' })
+  @ApiResponse({ status: 403, description: 'Доступ запрещен (требуется роль ADMIN)' })
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    // TODO: Получать userId из JWT токена
-    const userId = await this.getDefaultAuthor();
-    return this.blogService.remove(id, userId);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: any
+  ) {
+    return this.blogService.remove(id, user.id);
   }
 }

@@ -10,8 +10,10 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto, ChangeOrderStatusDto, AddOrderCommentDto } from './dto/update-order.dto';
@@ -19,9 +21,14 @@ import { OrderFilters } from './repositories/orders.repository';
 import { OrderResponse, PaginatedOrdersResponse, OrderStatsResponse } from './responses/order.response';
 import { OrderStatus, DeliveryMethod, PaymentMethod } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { GetUser } from '../auth/decorators/get-user.decorator';
 
 @ApiTags('Orders (Заказы)')
 @Controller('admin/orders')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@ApiBearerAuth()
 export class OrdersController {
   constructor(
     private readonly ordersService: OrdersService,
@@ -302,9 +309,10 @@ export class OrdersController {
   }
 
   @Delete(':id')
+  @Roles('ADMIN')  // Только администраторы могут удалять заказы
   @ApiOperation({
     summary: 'Удалить заказ',
-    description: 'Удаляет заказ из системы. Нельзя удалить завершенные заказы. Используется для удаления ошибочно созданных или отмененных заказов.'
+    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Удаляет заказ из системы. Нельзя удалить завершенные заказы. Используется для удаления ошибочно созданных или отмененных заказов.'
   })
   @ApiParam({
     name: 'id',
@@ -316,6 +324,7 @@ export class OrdersController {
     description: 'Заказ успешно удален'
   })
   @ApiResponse({ status: 400, description: 'Нельзя удалить завершенный заказ' })
+  @ApiResponse({ status: 403, description: 'Доступ запрещен (требуется роль ADMIN)' })
   @ApiResponse({ status: 404, description: 'Заказ не найден' })
   @HttpCode(HttpStatus.OK)
   remove(@Param('id', ParseUUIDPipe) id: string) {
