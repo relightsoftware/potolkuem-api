@@ -12,253 +12,16 @@ import {
   ParseUUIDPipe,
   ParseIntPipe,
   ParseBoolPipe,
-  NotFoundException,
-  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto, UpdateProductStockDto, UpdateProductActiveStatusDto } from './dto/update-product.dto';
 import { ProductFilters } from './repositories/products.repository';
 import { ProductResponse, PaginatedProductsResponse, ProductStatsResponse } from './responses/product.response';
-import { DifficultyLevel } from '@prisma/client';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RolesGuard } from '../auth/guards/roles.guard';
-
-// Захардкоженные продукты
-const HARDCODED_PRODUCTS = [
-  {
-    id: '1',
-    name: 'Призвания',
-    slug: 'prizvaniya',
-    description: 'Игра о выборе жизненного пути',
-    price: 299900,
-    stock: 10,
-    difficulty: 'MEDIUM' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/prizvaniya.jpg',
-    packaging3dImage: '/images/products/prizvaniya-3d.jpg',
-    packagingBackImage: '/images/products/prizvaniya-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '2',
-    name: 'Классика',
-    slug: 'klassika',
-    description: 'Классическая настольная игра',
-    price: 349900,
-    stock: 8,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/klassika.jpg',
-    packaging3dImage: '/images/products/klassika-3d.jpg',
-    packagingBackImage: '/images/products/klassika-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '3',
-    name: 'Архитектура',
-    slug: 'arkhitektura',
-    description: 'Игра о строительстве и архитектуре',
-    price: 399900,
-    stock: 5,
-    difficulty: 'HARD' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/arkhitektura.jpg',
-    packaging3dImage: '/images/products/arkhitektura-3d.jpg',
-    packagingBackImage: '/images/products/arkhitektura-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '4',
-    name: 'Дипломатия',
-    slug: 'diplomatiya',
-    description: 'Игра о международных отношениях',
-    price: 329900,
-    stock: 12,
-    difficulty: 'MEDIUM' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/diplomatiya.jpg',
-    packaging3dImage: '/images/products/diplomatiya-3d.jpg',
-    packagingBackImage: '/images/products/diplomatiya-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '5',
-    name: 'Кругозор',
-    slug: 'krugozor',
-    description: 'Игра для расширения кругозора',
-    price: 279900,
-    stock: 15,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/krugozor.jpg',
-    packaging3dImage: '/images/products/krugozor-3d.jpg',
-    packagingBackImage: '/images/products/krugozor-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '6',
-    name: 'Япония',
-    slug: 'yaponiya',
-    description: 'Игра о культуре Японии',
-    price: 359900,
-    stock: 7,
-    difficulty: 'MEDIUM' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/yaponiya.jpg',
-    packaging3dImage: '/images/products/yaponiya-3d.jpg',
-    packagingBackImage: '/images/products/yaponiya-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '7',
-    name: 'Рекламная пауза',
-    slug: 'reklamnaya-pauza',
-    description: 'Игра о рекламе и маркетинге',
-    price: 319900,
-    stock: 9,
-    difficulty: 'MEDIUM' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/reklamnaya-pauza.jpg',
-    packaging3dImage: '/images/products/reklamnaya-pauza-3d.jpg',
-    packagingBackImage: '/images/products/reklamnaya-pauza-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '8',
-    name: 'Кино и литература',
-    slug: 'kino-i-literatura',
-    description: 'Игра о кино и литературе',
-    price: 389900,
-    stock: 6,
-    difficulty: 'HARD' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/kino-i-literatura.jpg',
-    packaging3dImage: '/images/products/kino-i-literatura-3d.jpg',
-    packagingBackImage: '/images/products/kino-i-literatura-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '9',
-    name: 'Московская промышленность',
-    slug: 'moskovskaya-promyshlennost',
-    description: 'Игра о промышленности Москвы',
-    price: 409900,
-    stock: 4,
-    difficulty: 'HARD' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/moskovskaya-promyshlennost.jpg',
-    packaging3dImage: '/images/products/moskovskaya-promyshlennost-3d.jpg',
-    packagingBackImage: '/images/products/moskovskaya-promyshlennost-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '10',
-    name: 'Красноречие',
-    slug: 'krasnorechie',
-    description: 'Игра о развитии ораторского мастерства',
-    price: 339900,
-    stock: 11,
-    difficulty: 'MEDIUM' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/krasnorechie.jpg',
-    packaging3dImage: '/images/products/krasnorechie-3d.jpg',
-    packagingBackImage: '/images/products/krasnorechie-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '11',
-    name: 'Урал',
-    slug: 'ural',
-    description: 'Диалект Урала',
-    price: 199900,
-    stock: 20,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/ural.jpg',
-    packaging3dImage: '/images/products/ural-3d.jpg',
-    packagingBackImage: '/images/products/ural-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '12',
-    name: 'По-дальне-восточному',
-    slug: 'po-dalne-vostochnomu',
-    description: 'Дальневосточный диалект',
-    price: 199900,
-    stock: 18,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/dalniy-vostok.jpg',
-    packaging3dImage: '/images/products/dalniy-vostok-3d.jpg',
-    packagingBackImage: '/images/products/dalniy-vostok-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '13',
-    name: 'По-сибирски',
-    slug: 'po-sibirski',
-    description: 'Сибирский диалект',
-    price: 199900,
-    stock: 22,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/sibir.jpg',
-    packaging3dImage: '/images/products/sibir-3d.jpg',
-    packagingBackImage: '/images/products/sibir-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '14',
-    name: 'Поморье',
-    slug: 'pomorye',
-    description: 'Поморский диалект',
-    price: 199900,
-    stock: 15,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/pomorye.jpg',
-    packaging3dImage: '/images/products/pomorye-3d.jpg',
-    packagingBackImage: '/images/products/pomorye-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-  {
-    id: '15',
-    name: 'Юг',
-    slug: 'yug',
-    description: 'Южный диалект',
-    price: 199900,
-    stock: 25,
-    difficulty: 'EASY' as DifficultyLevel,
-    isActive: true,
-    packagingFaceImage: '/images/products/yug.jpg',
-    packaging3dImage: '/images/products/yug-3d.jpg',
-    packagingBackImage: '/images/products/yug-back.jpg',
-    createdAt: new Date('2024-01-01'),
-    updatedAt: new Date('2024-01-01'),
-  },
-];
 
 @ApiTags('Products (Товары)')
 @Controller('admin/products')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@ApiBearerAuth()
 export class AdminProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
@@ -310,8 +73,8 @@ export class AdminProductsController {
   @ApiQuery({ 
     name: 'difficulty', 
     required: false, 
-    description: 'Фильтр по уровню сложности',
-    enum: DifficultyLevel
+    description: 'Фильтр по уровню сложности (от 1 до 5)',
+    type: Number
   })
   @ApiQuery({ 
     name: 'isActive', 
@@ -346,63 +109,26 @@ export class AdminProductsController {
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('search') search?: string,
-    @Query('difficulty') difficulty?: DifficultyLevel,
+    @Query('difficulty') difficulty?: number,
     @Query('isActive') isActive?: boolean,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('inStock') inStock?: boolean,
   ) {
-    // Фильтруем захардкоженные продукты
-    let filteredProducts = [...HARDCODED_PRODUCTS];
-
-    // Поиск по названию, описанию или slug
-    if (search) {
-      const searchLower = search.toLowerCase();
-      filteredProducts = filteredProducts.filter(product =>
-        product.name.toLowerCase().includes(searchLower) ||
-        (product.description && product.description.toLowerCase().includes(searchLower)) ||
-        product.slug.toLowerCase().includes(searchLower)
-      );
-    }
-
-    // Фильтр по сложности
-    if (difficulty) {
-      filteredProducts = filteredProducts.filter(product => product.difficulty === difficulty);
-    }
-
-    // Фильтр по активности
-    if (isActive !== undefined) {
-      filteredProducts = filteredProducts.filter(product => product.isActive === isActive);
-    }
-
-    // Фильтр по цене
-    if (minPrice) {
-      const minPriceNum = parseInt(minPrice);
-      filteredProducts = filteredProducts.filter(product => product.price >= minPriceNum);
-    }
-    if (maxPrice) {
-      const maxPriceNum = parseInt(maxPrice);
-      filteredProducts = filteredProducts.filter(product => product.price <= maxPriceNum);
-    }
-
-    // Фильтр по наличию
-    if (inStock) {
-      filteredProducts = filteredProducts.filter(product => product.stock > 0);
-    }
-
-    // Пагинация
-    const pageNum = parseInt(page.toString()) || 1;
-    const limitNum = Math.min(parseInt(limit.toString()) || 10, 50);
-    const skip = (pageNum - 1) * limitNum;
-    const paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
-
-    return {
-      data: paginatedProducts,
-      total: filteredProducts.length,
-      page: pageNum,
-      limit: limitNum,
-      totalPages: Math.ceil(filteredProducts.length / limitNum),
+    const filters: ProductFilters = {
+      search,
+      difficulty,
+      isActive,
+      minPrice: minPrice ? parseInt(minPrice) : undefined,
+      maxPrice: maxPrice ? parseInt(maxPrice) : undefined,
+      inStock,
     };
+
+    return this.productsService.findMany(
+      parseInt(page.toString()) || 1, 
+      Math.min(parseInt(limit.toString()) || 10, 50), 
+      filters
+    );
   }
 
   @Get('stats')
@@ -416,18 +142,7 @@ export class AdminProductsController {
     type: ProductStatsResponse
   })
   getStats() {
-    const activeProducts = HARDCODED_PRODUCTS.filter(p => p.isActive).length;
-    const inactiveProducts = HARDCODED_PRODUCTS.filter(p => !p.isActive).length;
-    const totalValue = HARDCODED_PRODUCTS.reduce((sum, p) => sum + (p.price * p.stock), 0);
-    const lowStockProducts = HARDCODED_PRODUCTS.filter(p => p.stock < 5).length;
-
-    return {
-      totalProducts: HARDCODED_PRODUCTS.length,
-      activeProducts,
-      inactiveProducts,
-      totalValue,
-      lowStockProducts,
-    };
+    return this.productsService.getStats();
   }
 
   @Get('slug/:slug')
@@ -447,11 +162,7 @@ export class AdminProductsController {
   })
   @ApiResponse({ status: 404, description: 'Товар не найден' })
   findBySlug(@Param('slug') slug: string) {
-    const product = HARDCODED_PRODUCTS.find(p => p.slug === slug);
-    if (!product) {
-      throw new NotFoundException('Товар не найден');
-    }
-    return product;
+    return this.productsService.findBySlug(slug);
   }
 
   @Get(':id')
@@ -471,12 +182,8 @@ export class AdminProductsController {
   })
   @ApiResponse({ status: 400, description: 'Неверный формат ID' })
   @ApiResponse({ status: 404, description: 'Товар не найден' })
-  findOne(@Param('id') id: string) {
-    const product = HARDCODED_PRODUCTS.find(p => p.id === id);
-    if (!product) {
-      throw new NotFoundException('Товар не найден');
-    }
-    return product;
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.productsService.findById(id);
   }
 
   @Patch(':id')
@@ -599,10 +306,9 @@ export class AdminProductsController {
   }
 
   @Delete(':id')
-  @Roles('ADMIN')  // Только администраторы могут удалять товары
   @ApiOperation({ 
     summary: 'Удалить товар',
-    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление невозможно.'
+    description: 'Безвозвратно удаляет товар из каталога. Внимание: если на товар есть заказы, удаление невозможно.'
   })
   @ApiParam({ 
     name: 'id', 

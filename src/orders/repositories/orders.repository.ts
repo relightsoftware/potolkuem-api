@@ -28,7 +28,7 @@ export interface OrderStats {
 export class OrdersRepository {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: CreateOrderDto): Promise<any> {
+  async create(data: CreateOrderDto, discount: number = 0, promoCodeId?: string): Promise<any> {
     const orderNumber = await this.generateOrderNumber();
     
     return this.prisma.$transaction(async (prisma) => {
@@ -43,6 +43,9 @@ export class OrdersRepository {
           deliveryMethod: data.deliveryMethod,
           paymentMethod: data.paymentMethod,
           totalAmount: data.totalAmount,
+          discount,
+          promoCode: data.promoCode?.toUpperCase(),
+          promoCodeId,
           status: OrderStatus.PENDING,
           adminComments: [],
         },
@@ -62,7 +65,19 @@ export class OrdersRepository {
         )
       );
 
-      // Возвращаем базовый заказ (findById не работает из-за ошибок в select)
+      // Если применен промокод - увеличиваем счетчик использований
+      if (promoCodeId) {
+        await prisma.promoCode.update({
+          where: { id: promoCodeId },
+          data: {
+            usedCount: {
+              increment: 1
+            }
+          }
+        });
+      }
+
+      // Возвращаем базовый заказ
       return {
         id: order.id,
         orderNumber: order.orderNumber,
@@ -73,6 +88,8 @@ export class OrdersRepository {
         deliveryMethod: order.deliveryMethod,
         paymentMethod: order.paymentMethod,
         totalAmount: order.totalAmount,
+        discount: order.discount,
+        promoCode: order.promoCode,
         status: order.status,
         items: orderItems.map(item => ({
           id: item.id,

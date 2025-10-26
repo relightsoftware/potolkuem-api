@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { DifficultyLevel } from '@prisma/client';
 
 export class ProductRuleResponse {
   @ApiProperty({
@@ -61,11 +60,12 @@ export class ProductResponse {
   stock: number;
 
   @ApiProperty({
-    description: 'Уровень сложности',
-    enum: DifficultyLevel,
-    example: DifficultyLevel.MEDIUM
+    description: 'Уровень сложности (от 1 до 5 звезд)',
+    example: 3,
+    minimum: 1,
+    maximum: 5
   })
-  difficulty: DifficultyLevel;
+  difficulty: number;
 
   @ApiProperty({
     description: 'Правила игры',
@@ -100,6 +100,34 @@ export class ProductResponse {
     example: true
   })
   isActive: boolean;
+
+  @ApiProperty({
+    description: 'Лейбл блока материалов',
+    example: 'Материалы',
+    nullable: true
+  })
+  materialsLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока фраз',
+    example: 'Фразы',
+    nullable: true
+  })
+  phrasesLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока персонажей',
+    example: 'Персонажи',
+    nullable: true
+  })
+  charactersLabel: string | null;
+
+  @ApiProperty({
+    description: 'Лейбл блока дополнительного содержания',
+    example: 'Дополнительное содержание',
+    nullable: true
+  })
+  additionalLabel: string | null;
 
   @ApiProperty({
     description: 'Дата создания товара',

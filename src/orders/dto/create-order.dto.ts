@@ -92,4 +92,13 @@ export class CreateOrderDto {
   @ValidateNested({ each: true })
   @Type(() => OrderItemDto)
   items: OrderItemDto[];
+
+  @ApiProperty({
+    description: 'Промокод для скидки',
+    example: 'SUMMER24',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  promoCode?: string;
 }

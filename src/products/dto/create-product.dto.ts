@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsInt, Min, IsBoolean, IsEnum, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsInt, Min, Max, IsBoolean, IsArray, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { DifficultyLevel } from '@prisma/client';
 
 export class ProductRuleDto {
   @ApiProperty({
@@ -105,14 +104,17 @@ export class CreateProductDto {
   stock?: number;
 
   @ApiProperty({
-    description: 'Уровень сложности',
-    enum: DifficultyLevel,
-    example: DifficultyLevel.MEDIUM,
-    default: DifficultyLevel.MEDIUM
+    description: 'Уровень сложности (от 1 до 5 звезд)',
+    example: 3,
+    minimum: 1,
+    maximum: 5,
+    default: 3
   })
   @IsOptional()
-  @IsEnum(DifficultyLevel)
-  difficulty?: DifficultyLevel;
+  @IsInt()
+  @Min(1, { message: 'Сложность должна быть от 1 до 5' })
+  @Max(5, { message: 'Сложность должна быть от 1 до 5' })
+  difficulty?: number;
 
   @ApiProperty({
     description: 'Правила игры',
@@ -292,6 +294,15 @@ export class CreateProductDto {
   materials?: string;
 
   @ApiProperty({
+    description: 'Лейбл блока материалов',
+    example: 'Материалы',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  materialsLabel?: string;
+
+  @ApiProperty({
     description: 'Фразы из игры',
     example: 'Потолкуем о важном',
     required: false
@@ -299,6 +310,15 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   phrases?: string;
+
+  @ApiProperty({
+    description: 'Лейбл блока фраз',
+    example: 'Фразы',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  phrasesLabel?: string;
 
   @ApiProperty({
     description: 'Персонажи игры',
@@ -310,6 +330,15 @@ export class CreateProductDto {
   characters?: string;
 
   @ApiProperty({
+    description: 'Лейбл блока персонажей',
+    example: 'Персонажи',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  charactersLabel?: string;
+
+  @ApiProperty({
     description: 'Дополнительное содержание',
     example: 'Бонусные правила и варианты игры',
     required: false
@@ -317,6 +346,15 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   additional?: string;
+
+  @ApiProperty({
+    description: 'Лейбл блока дополнительного содержания',
+    example: 'Дополнительное содержание',
+    required: false
+  })
+  @IsOptional()
+  @IsString()
+  additionalLabel?: string;
 
   @ApiProperty({
     description: 'URL лицевой картинки упаковки (обязательная)',

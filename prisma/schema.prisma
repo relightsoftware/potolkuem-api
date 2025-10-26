@@ -128,7 +128,7 @@ model Product {
   description        String?
   price              Int
   stock              Int             @default(0)
-  difficulty         DifficultyLevel @default(MEDIUM)
+  difficulty         Int             @default(3)
   rules              Json?
   metaTitle          String?
   metaDescription    String?
@@ -137,12 +137,16 @@ model Product {
   createdAt          DateTime        @default(now()) @map("created_at")
   updatedAt          DateTime        @updatedAt @map("updated_at")
   additional         String?
+  additionalLabel    String? @map("additional_label")
   characters         String?
+  charactersLabel    String? @map("characters_label")
   contentImages      Json?
   featuresImage      String?
   gameFeatures       Json?
   materials          String?
+  materialsLabel     String? @map("materials_label")
   phrases            String?
+  phrasesLabel       String? @map("phrases_label")
   planetImage        String?
   storyDescription   String?
   storyTitle         String?
@@ -172,13 +176,17 @@ model Order {
   deliveryMethod  DeliveryMethod
   paymentMethod   PaymentMethod
   totalAmount     Int
+  discount        Int            @default(0)
+  promoCode       String?
   status          OrderStatus    @default(PENDING)
   adminComments   Json?
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
   processedById   String?
+  promoCodeId     String?
   items           OrderItem[]
   processedBy     User?          @relation(fields: [processedById], references: [id])
+  appliedPromoCode PromoCode?   @relation(fields: [promoCodeId], references: [id])
 
   @@map("orders")
 }
@@ -249,9 +257,17 @@ enum PaymentMethod {
   CARD
 }
 
-enum DifficultyLevel {
-  EASY
-  MEDIUM
-  HARD
+model PromoCode {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  discount    Int
+  maxUses     Int      @default(0) @map("max_uses")
+  usedCount   Int      @default(0) @map("used_count")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  orders      Order[]
+
+  @@map("promo_codes")
 }
 

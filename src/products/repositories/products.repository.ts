@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, DifficultyLevel } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProductDto, ProductRuleDto } from '../dto/create-product.dto';
 import { UpdateProductDto } from '../dto/update-product.dto';
 
 export interface ProductFilters {
   search?: string;
-  difficulty?: DifficultyLevel;
+  difficulty?: number;
   isActive?: boolean;
   minPrice?: number;
   maxPrice?: number;
@@ -35,7 +35,7 @@ export class ProductsRepository {
         description: data.description,
         price: data.price,
         stock: data.stock || 0,
-        difficulty: data.difficulty || DifficultyLevel.MEDIUM,
+        difficulty: data.difficulty || 3,
         rules: (data.rules || []) as unknown as Prisma.InputJsonValue,
         
         // Новые поля Hero секции
@@ -62,9 +62,13 @@ export class ProductsRepository {
         // Содержание игры
         contentImages: (data.contentImages || []) as unknown as Prisma.InputJsonValue,
         materials: data.materials,
+        materialsLabel: data.materialsLabel,
         phrases: data.phrases,
+        phrasesLabel: data.phrasesLabel,
         characters: data.characters,
+        charactersLabel: data.charactersLabel,
         additional: data.additional,
+        additionalLabel: data.additionalLabel,
 
         // Картинки упаковки товара
         packagingFaceImage: data.packagingFaceImage,
@@ -182,9 +186,13 @@ export class ProductsRepository {
       
       // Содержание игры
       materials: data.materials,
+      materialsLabel: data.materialsLabel,
       phrases: data.phrases,
+      phrasesLabel: data.phrasesLabel,
       characters: data.characters,
+      charactersLabel: data.charactersLabel,
       additional: data.additional,
+      additionalLabel: data.additionalLabel,
 
       // Картинки упаковки товара
       packagingFaceImage: data.packagingFaceImage,
@@ -208,6 +216,22 @@ export class ProductsRepository {
 
     if (data.contentImages !== undefined) {
       updateData.contentImages = data.contentImages as unknown as Prisma.InputJsonValue;
+    }
+
+    if (data.materialsLabel !== undefined) {
+      updateData.materialsLabel = data.materialsLabel;
+    }
+
+    if (data.phrasesLabel !== undefined) {
+      updateData.phrasesLabel = data.phrasesLabel;
+    }
+
+    if (data.charactersLabel !== undefined) {
+      updateData.charactersLabel = data.charactersLabel;
+    }
+
+    if (data.additionalLabel !== undefined) {
+      updateData.additionalLabel = data.additionalLabel;
     }
 
     // Обновляем slug если изменилось название

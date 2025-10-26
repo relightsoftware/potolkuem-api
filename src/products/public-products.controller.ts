@@ -11,7 +11,6 @@ import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/
 import { ProductsService } from './products.service';
 import { ProductFilters } from './repositories/products.repository';
 import { ProductResponse, PaginatedProductsResponse } from './responses/product.response';
-import { DifficultyLevel } from '@prisma/client';
 
 // Захардкоженные продукты
 const HARDCODED_PRODUCTS = [
@@ -275,8 +274,8 @@ export class PublicProductsController {
   @ApiQuery({
     name: 'difficulty',
     required: false,
-    description: 'Фильтр по уровню сложности',
-    enum: DifficultyLevel
+    description: 'Фильтр по уровню сложности (от 1 до 5)',
+    type: Number
   })
   @ApiQuery({
     name: 'minPrice',
@@ -305,7 +304,7 @@ export class PublicProductsController {
     @Query('page') page = 1,
     @Query('limit') limit = 10,
     @Query('search') search?: string,
-    @Query('difficulty') difficulty?: DifficultyLevel,
+    @Query('difficulty') difficulty?: number,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
     @Query('inStock') inStock?: boolean,
