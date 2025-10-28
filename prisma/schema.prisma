@@ -271,3 +271,47 @@ model PromoCode {
   @@map("promo_codes")
 }
 
+// Толковариум
+model Game {
+  id               Int          @id @default(autoincrement())
+  name             String       @db.VarChar(255)
+  slug             String       @unique @db.VarChar(255)
+  description      String?      @db.Text
+  category         GameCategory @default(REGIONAL)
+  order            Int          @default(0)
+  isActive         Boolean      @default(true) @map("is_active")
+  baseImage        String?      @default("https://hb.ru-msk.vkcloud-storage.ru/potolkuem/tolkovarium/2861c9ac-0075-41f4-9e54-975967d2ff13.jpg") @map("base_image") @db.VarChar(1000)
+  accentImage      String?      @map("accent_image") @db.VarChar(1000)
+  additionalImages String[]     @default([]) @map("additional_images")
+  phrases          Phrase[]
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@map("games")
+}
+
+model Phrase {
+  id         Int      @id @default(autoincrement())
+  gameId     Int      @map("game_id")
+  phrase     String   @db.VarChar(500)
+  definition String   @db.Text
+  image      String?  @default("game:base") @db.VarChar(1000)
+  externalId Int?     @map("external_id")
+  order      Int      @default(0)
+  isActive   Boolean  @default(true) @map("is_active")
+  game       Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([gameId])
+  @@index([isActive])
+  @@index([gameId, isActive])
+  @@map("phrases")
+}
+
+enum GameCategory {
+  CLASSIC
+  REGIONAL
+  EXTRA
+}
+

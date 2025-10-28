@@ -6,6 +6,7 @@ export enum UploadFolder {
   BLOG = 'blog', 
   PAGES = 'pages',
   GENERAL = 'general',
+  TOLKOVARIUM = 'tolkovarium',
 }
 
 export interface UploadResult {

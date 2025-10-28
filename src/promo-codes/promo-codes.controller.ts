@@ -10,8 +10,12 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { PromoCodesService } from './promo-codes.service';
 import { CreatePromoCodeDto } from './dto/create-promo-code.dto';
 import { UpdatePromoCodeDto, TogglePromoCodeStatusDto } from './dto/update-promo-code.dto';
@@ -20,6 +24,9 @@ import { PromoCodeResponse, PaginatedPromoCodesResponse, PromoCodeStatsResponse 
 
 @ApiTags('Promo Codes (Промокоды)')
 @Controller('admin/promo-codes')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
+@Roles('ADMIN')
+@ApiBearerAuth()
 export class PromoCodesController {
   constructor(private readonly promoCodesService: PromoCodesService) {}
 
