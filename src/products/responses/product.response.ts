@@ -140,6 +140,32 @@ export class ProductResponse {
     example: '2024-01-15T10:30:00.000Z'
   })
   updatedAt: Date;
+
+  @ApiProperty({
+    description: 'Заголовок истории игры',
+    example: 'Механика игры',
+    nullable: true
+  })
+  storyTitle?: string | null;
+
+  @ApiProperty({
+    description: 'Описание истории игры',
+    example: 'Описание механики игры...',
+    nullable: true
+  })
+  storyDescription?: string | null;
+
+  @ApiProperty({
+    description: 'URL видео истории игры',
+    nullable: true
+  })
+  storyVideoUrl?: string | null;
+
+  @ApiProperty({
+    description: 'URL превью видео истории игры',
+    nullable: true
+  })
+  storyVideoPreview?: string | null;
 }
 
 export class PaginatedProductsResponse {
