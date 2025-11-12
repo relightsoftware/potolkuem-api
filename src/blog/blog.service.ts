@@ -62,14 +62,15 @@ export class BlogService {
     return this.mapToResponse(blogPost);
   }
 
-  async update(id: string, updateBlogPostDto: UpdateBlogPostDto, userId: string): Promise<BlogPostResponse> {
+  async update(id: string, updateBlogPostDto: UpdateBlogPostDto, userId: string, userRole: string): Promise<BlogPostResponse> {
     const existingPost = await this.blogPostsRepository.findById(id);
     if (!existingPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
 
-    // Проверка прав доступа - автор может редактировать свои статьи
-    if (existingPost.authorId !== userId) {
+    // Проверка прав доступа - админ и редактор могут редактировать любые статьи
+    const isAdminOrEditor = userRole === 'ADMIN' || userRole === 'EDITOR';
+    if (!isAdminOrEditor && existingPost.authorId !== userId) {
       throw new ForbiddenException('Недостаточно прав для редактирования статьи');
     }
 

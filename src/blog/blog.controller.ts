@@ -220,7 +220,7 @@ export class BlogController {
   @Patch(':id')
   @ApiOperation({ 
     summary: 'Обновить статью блога',
-    description: 'Обновляет статью блога включая секции, контент, SEO настройки. Только автор может редактировать свою статью.'
+    description: 'Обновляет статью блога включая секции, контент, SEO настройки. Админ и редактор могут редактировать любые статьи.'
   })
   @ApiParam({ name: 'id', description: 'UUID идентификатор статьи', example: '550e8400-e29b-41d4-a716-446655440000' })
   @ApiResponse({ 
@@ -236,7 +236,7 @@ export class BlogController {
     @Body() updateBlogPostDto: UpdateBlogPostDto,
     @GetUser() user: any
   ) {
-    return this.blogService.update(id, updateBlogPostDto, user.id);
+    return this.blogService.update(id, updateBlogPostDto, user.id, user.role);
   }
 
   @Patch(':id/status')
