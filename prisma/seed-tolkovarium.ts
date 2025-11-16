@@ -83,7 +83,7 @@ async function main() {
       update: gameData,
       create: game,
     });
-    console.log(`   ✓ ${game.name} (${game.slug})`);
+    console.log(`   ${game.name} (${game.slug})`);
   }
 
   console.log('\nИгры созданы: ' + games.length);
@@ -129,9 +129,8 @@ async function main() {
     console.log(`   Импортировано: ${imported}/${phrasesData.length} (${progress}%)`);
   }
 
-  console.log(`\n✓ Фразы импортированы: ${imported}`);
+  console.log(`\nФразы импортированы: ${imported}`);
 
-  // 3. Статистика
   console.log('\n3. Статистика по играм:');
   console.log('-'.repeat(80));
 
@@ -143,7 +142,7 @@ async function main() {
   }
 
   console.log('\n' + '='.repeat(80));
-  console.log('✓ Загрузка данных Толковариума завершена!');
+  console.log('Загрузка данных Толковариума завершена!');
 }
 
 main()

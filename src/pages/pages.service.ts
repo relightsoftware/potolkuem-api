@@ -64,7 +64,6 @@ export class PagesService {
       throw new NotFoundException('Страница не найдена');
     }
 
-    // Проверяем уникальность пути, если он изменяется
     if (updatePageDto.path && updatePageDto.path !== existingPage.path) {
       const pageWithSamePath = await this.pagesRepository.findByPath(updatePageDto.path);
       if (pageWithSamePath) {

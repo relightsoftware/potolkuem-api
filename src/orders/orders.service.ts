@@ -120,7 +120,6 @@ export class OrdersService {
     // Проверяем существование заказа
     const order = await this.findById(id);
 
-    // Запрещаем удаление завершенных заказов
     if (order.status === OrderStatus.COMPLETED) {
       throw new BadRequestException('Нельзя удалить завершенный заказ');
     }

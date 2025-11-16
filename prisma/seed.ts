@@ -14,13 +14,11 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
-  console.log('🌱 Начинаем seed базы данных...');
+  console.log('Начинаем seed базы данных...');
 
-  // Хэшируем пароли
   const adminPassword = await bcrypt.hash('admin123', 10);
   const editorPassword = await bcrypt.hash('editor2024!Secure', 10);
 
-  // Создаем администратора
   const admin = await prisma.user.upsert({
     where: { email: 'admin@potolkuem.ru' },
     update: {},
@@ -33,13 +31,12 @@ async function main() {
     },
   });
 
-  console.log('✅ Создан администратор:', {
+  console.log('Создан администратор:', {
     email: admin.email,
     name: admin.name,
     role: admin.role,
   });
 
-  // Создаем редактора
   const editor = await prisma.user.upsert({
     where: { email: 'editor@potolkuem.ru' },
     update: {},
@@ -52,25 +49,25 @@ async function main() {
     },
   });
 
-  console.log('✅ Создан редактор:', {
+  console.log('Создан редактор:', {
     email: editor.email,
     name: editor.name,
     role: editor.role,
   });
 
-  console.log('\n📝 Учетные данные для входа:');
-  console.log('\n👤 АДМИНИСТРАТОР:');
+  console.log('\nУчетные данные для входа:');
+  console.log('\nАДМИНИСТРАТОР:');
   console.log('   Email: admin@potolkuem.ru');
   console.log('   Пароль: admin123');
-  console.log('\n✏️  РЕДАКТОР:');
+  console.log('\nРЕДАКТОР:');
   console.log('   Email: editor@potolkuem.ru');
   console.log('   Пароль: editor2024!Secure');
-  console.log('\n⚠️  ВАЖНО: Смените пароли после первого входа!');
+  console.log('\nВАЖНО: Смените пароли после первого входа!');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Ошибка при seed базы данных:', e);
+    console.error('Ошибка при seed базы данных:', e);
     process.exit(1);
   })
   .finally(async () => {

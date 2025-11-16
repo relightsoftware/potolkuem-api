@@ -19,7 +19,7 @@ export class S3Service {
       },
       endpoint: this.configService.get<string>('s3.endpoint'),
       region: this.configService.get<string>('s3.region'),
-      forcePathStyle: true, // Важно для VK Cloud
+      forcePathStyle: true,
     });
   }
 

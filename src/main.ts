@@ -31,7 +31,7 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   await app.listen(8080);
-  console.log('🚀 API сервер запущен на http://localhost:8080');
-  console.log('📚 Документация доступна на http://localhost:8080/api/docs');
+  console.log('API сервер запущен на http://localhost:8080');
+  console.log('Документация доступна на http://localhost:8080/api/docs');
 }
 bootstrap();

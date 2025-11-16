@@ -74,7 +74,6 @@ export class BlogService {
       throw new ForbiddenException('Недостаточно прав для редактирования статьи');
     }
 
-    // Проверяем уникальность slug при изменении
     if (updateBlogPostDto.slug && updateBlogPostDto.slug !== existingPost.slug) {
       const postWithSameSlug = await this.blogPostsRepository.findBySlug(updateBlogPostDto.slug);
       if (postWithSameSlug) {

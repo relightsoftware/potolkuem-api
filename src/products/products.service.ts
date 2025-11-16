@@ -70,7 +70,6 @@ export class ProductsService {
     // Проверяем существование товара
     await this.findById(id);
 
-    // Проверяем уникальность slug если он изменился
     if (updateProductDto.slug) {
       const slugExists = await this.productsRepository.checkSlugExists(updateProductDto.slug, id);
       if (slugExists) {

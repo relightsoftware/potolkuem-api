@@ -234,7 +234,6 @@ export class ProductsRepository {
       updateData.additionalLabel = data.additionalLabel;
     }
 
-    // Обновляем slug если изменилось название
     if (data.name && !data.slug) {
       updateData.slug = this.generateSlug(data.name);
     }
