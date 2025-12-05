@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePageDto } from '../dto/create-page.dto';
-import { UpdatePageDto, UpdatePageSEOSettingsDto } from '../dto/update-page.dto';
+import {
+  UpdatePageDto,
+  UpdatePageSEOSettingsDto,
+} from '../dto/update-page.dto';
 import { Prisma } from '@prisma/client';
 
 export interface PageFilters {
@@ -110,11 +113,8 @@ export class PagesRepository {
     if (path) {
       page = await this.prisma.page.findFirst({
         where: {
-          OR: [
-            { path },
-            { urlSlug: path }
-          ]
-        }
+          OR: [{ path }, { urlSlug: path }],
+        },
       });
     }
 
@@ -133,13 +133,16 @@ export class PagesRepository {
 
     if (data.name !== undefined) updateData.name = data.name;
     if (data.title !== undefined) updateData.title = data.title;
-    if (data.description !== undefined) updateData.description = data.description;
+    if (data.description !== undefined)
+      updateData.description = data.description;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
     if (data.metaTitle !== undefined) updateData.metaTitle = data.metaTitle;
-    if (data.metaDescription !== undefined) updateData.metaDescription = data.metaDescription;
+    if (data.metaDescription !== undefined)
+      updateData.metaDescription = data.metaDescription;
     if (data.urlSlug !== undefined) updateData.urlSlug = data.urlSlug;
     if (data.altTags !== undefined) updateData.altTags = data.altTags;
-    if (data.isIndexable !== undefined) updateData.isIndexable = data.isIndexable;
+    if (data.isIndexable !== undefined)
+      updateData.isIndexable = data.isIndexable;
 
     return this.prisma.page.update({
       where: { id },
@@ -150,11 +153,16 @@ export class PagesRepository {
   async updateSEOSettings(id: string, seoSettings: UpdatePageSEOSettingsDto) {
     const updateData: Prisma.PageUpdateInput = {};
 
-    if (seoSettings.metaTitle !== undefined) updateData.metaTitle = seoSettings.metaTitle;
-    if (seoSettings.metaDescription !== undefined) updateData.metaDescription = seoSettings.metaDescription;
-    if (seoSettings.urlSlug !== undefined) updateData.urlSlug = seoSettings.urlSlug;
-    if (seoSettings.altTags !== undefined) updateData.altTags = seoSettings.altTags;
-    if (seoSettings.isIndexable !== undefined) updateData.isIndexable = seoSettings.isIndexable;
+    if (seoSettings.metaTitle !== undefined)
+      updateData.metaTitle = seoSettings.metaTitle;
+    if (seoSettings.metaDescription !== undefined)
+      updateData.metaDescription = seoSettings.metaDescription;
+    if (seoSettings.urlSlug !== undefined)
+      updateData.urlSlug = seoSettings.urlSlug;
+    if (seoSettings.altTags !== undefined)
+      updateData.altTags = seoSettings.altTags;
+    if (seoSettings.isIndexable !== undefined)
+      updateData.isIndexable = seoSettings.isIndexable;
 
     return this.prisma.page.update({
       where: { id },
@@ -171,33 +179,76 @@ export class PagesRepository {
   async getSystemPages() {
     // Системные страницы, которые должны существовать
     const systemPages = [
-      { name: 'Главная страница', path: '/', pageType: 'MAIN', title: 'Потолкуем - Настольные игры для развития речи' },
-      { name: 'О нас', path: '/about', pageType: 'ABOUT', title: 'О проекте Потолкуем' },
-      { name: 'Блог', path: '/blog', pageType: 'BLOG', title: 'Блог Потолкуем' },
-      { name: 'Журнал', path: '/journal', pageType: 'JOURNAL', title: 'Журнал Толк' },
-      { name: 'Для бизнеса', path: '/business', pageType: 'BUSINESS', title: 'Потолкуем для бизнеса' },
-      { name: 'Контакты', path: '/contacts', pageType: 'CONTACTS', title: 'Контакты Потолкуем' },
-      { name: 'Толковариум', path: '/tolkovarium', pageType: 'TOLKOVARIUM', title: 'Толковариум - поиск фраз' },
-      { name: 'Вселенная игр', path: '/universe', pageType: 'UNIVERSE', title: 'Вселенная игр Потолкуем' },
+      {
+        name: 'Главная страница',
+        path: '/',
+        pageType: 'MAIN',
+        title: 'Потолкуем - Настольные игры для развития речи',
+      },
+      {
+        name: 'О нас',
+        path: '/about',
+        pageType: 'ABOUT',
+        title: 'О проекте Потолкуем',
+      },
+      {
+        name: 'Блог',
+        path: '/blog',
+        pageType: 'BLOG',
+        title: 'Блог Потолкуем',
+      },
+      {
+        name: 'Журнал',
+        path: '/journal',
+        pageType: 'JOURNAL',
+        title: 'Журнал Толк',
+      },
+      {
+        name: 'Для бизнеса',
+        path: '/business',
+        pageType: 'BUSINESS',
+        title: 'Потолкуем для бизнеса',
+      },
+      {
+        name: 'Контакты',
+        path: '/contacts',
+        pageType: 'CONTACTS',
+        title: 'Контакты Потолкуем',
+      },
+      {
+        name: 'Толковариум',
+        path: '/tolkovarium',
+        pageType: 'TOLKOVARIUM',
+        title: 'Толковариум - поиск фраз',
+      },
+      {
+        name: 'Вселенная игр',
+        path: '/universe',
+        pageType: 'UNIVERSE',
+        title: 'Вселенная игр Потолкуем',
+      },
+      { name: 'Мультик', path: '/mult', pageType: 'MULT', title: 'Мультик' },
     ];
 
     // Проверяем какие страницы уже существуют
     const existingPages = await this.prisma.page.findMany({
       where: {
         path: {
-          in: systemPages.map(p => p.path)
-        }
-      }
+          in: systemPages.map((p) => p.path),
+        },
+      },
     });
 
-    const existingPaths = existingPages.map(p => p.path);
+    const existingPaths = existingPages.map((p) => p.path);
 
     // Создаем недостающие системные страницы
-    const pagesToCreate = systemPages.filter(p => !existingPaths.includes(p.path));
+    const pagesToCreate = systemPages.filter(
+      (p) => !existingPaths.includes(p.path),
+    );
 
     if (pagesToCreate.length > 0) {
       await this.prisma.page.createMany({
-        data: pagesToCreate.map(page => ({
+        data: pagesToCreate.map((page) => ({
           name: page.name,
           path: page.path,
           pageType: page.pageType as any,
@@ -208,19 +259,19 @@ export class PagesRepository {
           altTags: {},
           isIndexable: true,
           isActive: true,
-        }))
+        })),
       });
     }
 
     return this.prisma.page.findMany({
       where: {
         path: {
-          in: systemPages.map(p => p.path)
-        }
+          in: systemPages.map((p) => p.path),
+        },
       },
       orderBy: {
-        path: 'asc'
-      }
+        path: 'asc',
+      },
     });
   }
 }
