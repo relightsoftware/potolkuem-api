@@ -230,6 +230,7 @@ enum PageType {
   CONTACTS
   TOLKOVARIUM
   UNIVERSE
+  MULT
 }
 
 enum BlogStatus {
