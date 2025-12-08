@@ -13,28 +13,40 @@ import {
   NotFoundException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBody,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { PagesService } from './pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto, UpdatePageSEOSettingsDto } from './dto/update-page.dto';
 import { PageFilters } from './repositories/pages.repository';
-import { PageResponse, PaginatedPagesResponse } from './responses/page.response';
+import {
+  PageResponse,
+  PaginatedPagesResponse,
+} from './responses/page.response';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 
 @ApiTags('Pages (Страницы)')
 @Controller('admin/pages')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
-@Roles('ADMIN')  // Весь контроллер доступен только администраторам
-@ApiBearerAuth()
 export class PagesController {
   constructor(private readonly pagesService: PagesService) {}
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Post()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Создать новую страницу',
-    description: '⚠️ ТОЛЬКО ДЛЯ ADMIN. Создает новую страницу сайта с SEO настройками. Используется для создания кастомных страниц помимо системных.'
+    description:
+      '⚠️ ТОЛЬКО ДЛЯ ADMIN. Создает новую страницу сайта с SEO настройками. Используется для создания кастомных страниц помимо системных.',
   })
   @ApiBody({
     type: CreatePageDto,
@@ -50,19 +62,20 @@ export class PagesController {
           pageType: 'BLOG',
           isActive: true,
           metaTitle: 'Красота русского языка | Потолкуем',
-          metaDescription: 'Узнайте о красоте и богатстве русского языка. Интересные факты и наблюдения от команды Потолкуем.',
+          metaDescription:
+            'Узнайте о красоте и богатстве русского языка. Интересные факты и наблюдения от команды Потолкуем.',
           urlSlug: '/blog/russian-language',
           altTags: {
             '.hero-image': 'Изображение статьи о русском языке',
-            '.article-gallery img': 'Иллюстрация к статье'
+            '.article-gallery img': 'Иллюстрация к статье',
           },
-          isIndexable: true
-        }
-      }
-    }
+          isIndexable: true,
+        },
+      },
+    },
   })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Страница успешно создана',
     type: PageResponse,
     example: {
@@ -78,32 +91,90 @@ export class PagesController {
         metaDescription: 'Узнайте о красоте и богатстве русского языка.',
         urlSlug: '/blog/russian-language',
         altTags: { '.hero-image': 'Изображение статьи о русском языке' },
-        isIndexable: true
+        isIndexable: true,
       },
       createdAt: '2024-01-15T10:30:00.000Z',
-      updatedAt: '2024-01-15T10:30:00.000Z'
-    }
+      updatedAt: '2024-01-15T10:30:00.000Z',
+    },
   })
   @ApiResponse({ status: 400, description: 'Неверные данные запроса' })
-  @ApiResponse({ status: 409, description: 'Страница с таким путем уже существует' })
+  @ApiResponse({
+    status: 409,
+    description: 'Страница с таким путем уже существует',
+  })
   create(@Body() createPageDto: CreatePageDto) {
     return this.pagesService.create(createPageDto);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Get()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить список страниц',
-    description: 'Возвращает список всех страниц сайта с возможностью фильтрации, поиска и пагинации. Используется в админке для управления страницами.'
+    description:
+      'Возвращает список всех страниц сайта с возможностью фильтрации, поиска и пагинации. Используется в админке для управления страницами.',
   })
-  @ApiQuery({ name: 'search', required: false, description: 'Поиск по названию, пути или заголовку страницы', example: 'главная' })
-  @ApiQuery({ name: 'isActive', required: false, description: 'Фильтр по статусу активности страницы', enum: ['true', 'false'], example: 'true' })
-  @ApiQuery({ name: 'pageType', required: false, description: 'Фильтр по типу страницы', enum: ['MAIN', 'ABOUT', 'BLOG', 'JOURNAL', 'BUSINESS', 'CONTACTS', 'TOLKOVARIUM', 'UNIVERSE'], example: 'BLOG' })
-  @ApiQuery({ name: 'page', required: false, description: 'Номер страницы для пагинации', example: 1, type: 'integer' })
-  @ApiQuery({ name: 'limit', required: false, description: 'Количество элементов на странице', example: 10, type: 'integer' })
-  @ApiQuery({ name: 'sortBy', required: false, description: 'Поле для сортировки', enum: ['name', 'createdAt', 'updatedAt'], example: 'createdAt' })
-  @ApiQuery({ name: 'sortOrder', required: false, description: 'Порядок сортировки', enum: ['asc', 'desc'], example: 'desc' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: 'Поиск по названию, пути или заголовку страницы',
+    example: 'главная',
+  })
+  @ApiQuery({
+    name: 'isActive',
+    required: false,
+    description: 'Фильтр по статусу активности страницы',
+    enum: ['true', 'false'],
+    example: 'true',
+  })
+  @ApiQuery({
+    name: 'pageType',
+    required: false,
+    description: 'Фильтр по типу страницы',
+    enum: [
+      'MAIN',
+      'ABOUT',
+      'BLOG',
+      'JOURNAL',
+      'BUSINESS',
+      'CONTACTS',
+      'TOLKOVARIUM',
+      'UNIVERSE',
+      'MULT',
+    ],
+    example: 'BLOG',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: 'Номер страницы для пагинации',
+    example: 1,
+    type: 'integer',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    description: 'Количество элементов на странице',
+    example: 10,
+    type: 'integer',
+  })
+  @ApiQuery({
+    name: 'sortBy',
+    required: false,
+    description: 'Поле для сортировки',
+    enum: ['name', 'createdAt', 'updatedAt'],
+    example: 'createdAt',
+  })
+  @ApiQuery({
+    name: 'sortOrder',
+    required: false,
+    description: 'Порядок сортировки',
+    enum: ['asc', 'desc'],
+    example: 'desc',
+  })
+  @ApiResponse({
+    status: 200,
     description: 'Список страниц получен успешно',
     type: PaginatedPagesResponse,
     example: {
@@ -118,22 +189,23 @@ export class PagesController {
           isActive: true,
           seoSettings: {
             metaTitle: 'Потолкуем - Настольные игры для развития речи',
-            metaDescription: 'Уникальные настольные игры для развития речи и мышления',
+            metaDescription:
+              'Уникальные настольные игры для развития речи и мышления',
             urlSlug: '/',
             altTags: { '.hero-image': 'Главное изображение игры Потолкуем' },
-            isIndexable: true
+            isIndexable: true,
           },
           createdAt: '2024-01-15T10:30:00.000Z',
-          updatedAt: '2024-01-15T10:30:00.000Z'
-        }
+          updatedAt: '2024-01-15T10:30:00.000Z',
+        },
       ],
       pagination: {
         page: 1,
         limit: 10,
         total: 8,
-        totalPages: 1
-      }
-    }
+        totalPages: 1,
+      },
+    },
   })
   findAll(
     @Query('search') search?: string,
@@ -146,7 +218,8 @@ export class PagesController {
   ) {
     const filters: PageFilters = {
       search,
-      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      isActive:
+        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
       pageType,
       page: page ? parseInt(page, 10) : 1,
       limit: limit ? parseInt(limit, 10) : 10,
@@ -158,12 +231,13 @@ export class PagesController {
   }
 
   @Get('system')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить системные страницы',
-    description: 'Возвращает список всех системных страниц сайта. Системные страницы создаются автоматически на основе структуры фронтенда (главная, о нас, блог и т.д.). Используется для инициализации админки.'
+    description:
+      'Возвращает список всех системных страниц сайта. Системные страницы создаются автоматически на основе структуры фронтенда (главная, о нас, блог и т.д.). Используется для инициализации админки.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Список системных страниц получен успешно',
     type: [PageResponse],
     example: [
@@ -177,13 +251,14 @@ export class PagesController {
         isActive: true,
         seoSettings: {
           metaTitle: 'Потолкуем - Настольные игры для развития речи',
-          metaDescription: 'Уникальные настольные игры для развития речи и мышления',
+          metaDescription:
+            'Уникальные настольные игры для развития речи и мышления',
           urlSlug: '/',
           altTags: {},
-          isIndexable: true
+          isIndexable: true,
         },
         createdAt: '2024-01-15T10:30:00.000Z',
-        updatedAt: '2024-01-15T10:30:00.000Z'
+        updatedAt: '2024-01-15T10:30:00.000Z',
       },
       {
         id: '550e8400-e29b-41d4-a716-446655440002',
@@ -198,12 +273,12 @@ export class PagesController {
           metaDescription: 'О проекте Потолкуем - О нас',
           urlSlug: '/about',
           altTags: {},
-          isIndexable: true
+          isIndexable: true,
         },
         createdAt: '2024-01-15T10:30:00.000Z',
-        updatedAt: '2024-01-15T10:30:00.000Z'
-      }
-    ]
+        updatedAt: '2024-01-15T10:30:00.000Z',
+      },
+    ],
   })
   getSystemPages() {
     return this.pagesService.getSystemPages();
@@ -212,32 +287,53 @@ export class PagesController {
   @Get('by-path')
   @ApiOperation({
     summary: 'Получить страницу по пути',
-    description: 'Возвращает страницу и её SEO настройки по URL пути. Используется для генерации metadata на фронтенде.'
+    description:
+      'Возвращает страницу и её SEO настройки по URL пути. Используется для генерации metadata на фронтенде.',
   })
-  @ApiQuery({ name: 'path', description: 'URL путь страницы', example: '/', required: true })
-  @ApiQuery({ name: 'pageType', description: 'Тип страницы как fallback', required: false })
+  @ApiQuery({
+    name: 'path',
+    description: 'URL путь страницы',
+    example: '/',
+    required: true,
+  })
+  @ApiQuery({
+    name: 'pageType',
+    description: 'Тип страницы как fallback',
+    required: false,
+  })
   @ApiResponse({
     status: 200,
     description: 'Страница найдена успешно',
-    type: PageResponse
+    type: PageResponse,
   })
   @ApiResponse({ status: 404, description: 'Страница не найдена' })
-  findByPath(@Query('path') path?: string, @Query('pageType') pageType?: string) {
+  findByPath(
+    @Query('path') path?: string,
+    @Query('pageType') pageType?: string,
+  ) {
     if (!path && !pageType) {
       throw new NotFoundException('Не указан ни путь ни тип страницы');
     }
-    
+
     return this.pagesService.findByPathOrType(path, pageType);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Get(':id')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить страницу по ID',
-    description: 'Возвращает подробную информацию о странице и её SEO настройках. Используется в админке для редактирования конкретной страницы.'
+    description:
+      'Возвращает подробную информацию о странице и её SEO настройках. Используется в админке для редактирования конкретной страницы.',
   })
-  @ApiParam({ name: 'id', description: 'UUID идентификатор страницы', example: '550e8400-e29b-41d4-a716-446655440000' })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiParam({
+    name: 'id',
+    description: 'UUID идентификатор страницы',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @ApiResponse({
+    status: 200,
     description: 'Страница найдена успешно',
     type: PageResponse,
     example: {
@@ -249,31 +345,41 @@ export class PagesController {
       pageType: 'MAIN',
       isActive: true,
       seoSettings: {
-        metaTitle: 'Потолкуем - Настольные игры для развития речи | Официальный сайт',
-        metaDescription: 'Уникальные настольные игры для развития речи, мышления и креативности. Откройте мир красивой русской речи с играми Потолкуем.',
+        metaTitle:
+          'Потолкуем - Настольные игры для развития речи | Официальный сайт',
+        metaDescription:
+          'Уникальные настольные игры для развития речи, мышления и креативности. Откройте мир красивой русской речи с играми Потолкуем.',
         urlSlug: '/',
-        altTags: { 
+        altTags: {
           '.hero-image': 'Главное изображение игры Потолкуем',
           '.game-cards img': 'Карточки игры',
-          '.testimonials .avatar': 'Фото участника'
+          '.testimonials .avatar': 'Фото участника',
         },
-        isIndexable: true
+        isIndexable: true,
       },
       createdAt: '2024-01-15T10:30:00.000Z',
-      updatedAt: '2024-01-15T12:45:00.000Z'
-    }
+      updatedAt: '2024-01-15T12:45:00.000Z',
+    },
   })
   @ApiResponse({ status: 404, description: 'Страница не найдена' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.pagesService.findById(id);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Patch(':id')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Обновить страницу',
-    description: 'Обновляет основную информацию о странице (название, заголовок, описание, статус активности и SEO настройки).'
+    description:
+      'Обновляет основную информацию о странице (название, заголовок, описание, статус активности и SEO настройки).',
   })
-  @ApiParam({ name: 'id', description: 'UUID идентификатор страницы', example: '550e8400-e29b-41d4-a716-446655440000' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID идентификатор страницы',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
   @ApiBody({
     type: UpdatePageDto,
     description: 'Данные для обновления страницы',
@@ -282,24 +388,29 @@ export class PagesController {
         summary: 'Обновление SEO настроек главной страницы',
         value: {
           title: 'Потолкуем - Игры для развития речи',
-          metaTitle: 'Потолкуем - Настольные игры для развития речи | Новое издание',
-          metaDescription: 'Обновленная коллекция настольных игр для развития речи, мышления и креативности.',
+          metaTitle:
+            'Потолкуем - Настольные игры для развития речи | Новое издание',
+          metaDescription:
+            'Обновленная коллекция настольных игр для развития речи, мышления и креативности.',
           isIndexable: true,
           altTags: {
             '.hero-image': 'Обновленное главное изображение игры Потолкуем',
-            '.new-features img': 'Новые возможности игры'
-          }
-        }
-      }
-    }
+            '.new-features img': 'Новые возможности игры',
+          },
+        },
+      },
+    },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Страница успешно обновлена',
-    type: PageResponse
+    type: PageResponse,
   })
   @ApiResponse({ status: 404, description: 'Страница не найдена' })
-  @ApiResponse({ status: 409, description: 'Страница с таким путем уже существует (при изменении path)' })
+  @ApiResponse({
+    status: 409,
+    description: 'Страница с таким путем уже существует (при изменении path)',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updatePageDto: UpdatePageDto,
@@ -307,12 +418,20 @@ export class PagesController {
     return this.pagesService.update(id, updatePageDto);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Patch(':id/seo')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Обновить SEO настройки страницы',
-    description: 'Обновляет только SEO настройки конкретной страницы: meta title, meta description, URL-алиас, alt-теги изображений и индексацию. Основной эндпоинт для SEO редактора в админке.'
+    description:
+      'Обновляет только SEO настройки конкретной страницы: meta title, meta description, URL-алиас, alt-теги изображений и индексацию. Основной эндпоинт для SEO редактора в админке.',
   })
-  @ApiParam({ name: 'id', description: 'UUID идентификатор страницы', example: '550e8400-e29b-41d4-a716-446655440000' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID идентификатор страницы',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
   @ApiBody({
     description: 'SEO настройки для обновления',
     examples: {
@@ -321,16 +440,17 @@ export class PagesController {
         value: {
           seoSettings: {
             metaTitle: 'О проекте Потолкуем - История создания уникальных игр',
-            metaDescription: 'Узнайте историю создания настольных игр Потолкуем, познакомьтесь с командой и философией проекта.',
+            metaDescription:
+              'Узнайте историю создания настольных игр Потолкуем, познакомьтесь с командой и философией проекта.',
             urlSlug: '/about',
             altTags: {
               '.team-photo': 'Фотография команды разработчиков Потолкуем',
               '.history-timeline img': 'Этапы развития проекта',
-              '.philosophy-icons': 'Иконки философии проекта'
+              '.philosophy-icons': 'Иконки философии проекта',
             },
-            isIndexable: true
-          }
-        }
+            isIndexable: true,
+          },
+        },
       },
       example2: {
         summary: 'Отключение индексации технической страницы',
@@ -338,14 +458,14 @@ export class PagesController {
           seoSettings: {
             isIndexable: false,
             metaTitle: 'Техническая страница - Потолкуем',
-            metaDescription: 'Служебная страница сайта'
-          }
-        }
-      }
-    }
+            metaDescription: 'Служебная страница сайта',
+          },
+        },
+      },
+    },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'SEO настройки успешно обновлены',
     type: PageResponse,
     example: {
@@ -358,17 +478,18 @@ export class PagesController {
       isActive: true,
       seoSettings: {
         metaTitle: 'О проекте Потолкуем - История создания уникальных игр',
-        metaDescription: 'Узнайте историю создания настольных игр Потолкуем, познакомьтесь с командой и философией проекта.',
+        metaDescription:
+          'Узнайте историю создания настольных игр Потолкуем, познакомьтесь с командой и философией проекта.',
         urlSlug: '/about',
         altTags: {
           '.team-photo': 'Фотография команды разработчиков Потолкуем',
-          '.history-timeline img': 'Этапы развития проекта'
+          '.history-timeline img': 'Этапы развития проекта',
         },
-        isIndexable: true
+        isIndexable: true,
       },
       createdAt: '2024-01-15T10:30:00.000Z',
-      updatedAt: '2024-01-15T14:20:00.000Z'
-    }
+      updatedAt: '2024-01-15T14:20:00.000Z',
+    },
   })
   @ApiResponse({ status: 404, description: 'Страница не найдена' })
   updateSEOSettings(
@@ -378,12 +499,20 @@ export class PagesController {
     return this.pagesService.updateSEOSettings(id, body.seoSettings);
   }
 
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles('ADMIN') // Весь контроллер доступен только администраторам
+  @ApiBearerAuth()
   @Delete(':id')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Удалить страницу',
-    description: 'Удаляет страницу из системы. Внимание: системные страницы (главная, о нас, контакты и т.д.) удалять не рекомендуется, так как они необходимы для работы сайта.'
+    description:
+      'Удаляет страницу из системы. Внимание: системные страницы (главная, о нас, контакты и т.д.) удалять не рекомендуется, так как они необходимы для работы сайта.',
   })
-  @ApiParam({ name: 'id', description: 'UUID идентификатор страницы', example: '550e8400-e29b-41d4-a716-446655440000' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID идентификатор страницы',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
   @ApiResponse({ status: 204, description: 'Страница успешно удалена' })
   @ApiResponse({ status: 404, description: 'Страница не найдена' })
   @HttpCode(HttpStatus.NO_CONTENT)
