@@ -24,6 +24,7 @@ export interface Phrase {
   gameId: number;
   phrase: string;
   definition: string;
+  example?: string; // Пример использования фразы
   image?: string; // Ссылка на картинку (может быть "game:base", "game:accent", "game:additional:0" или URL)
   imageUrl?: string; // Резолвенная ссылка на картинку (только для чтения)
   externalId?: number;
@@ -121,6 +122,10 @@ export class CreatePhraseDto {
 
   @IsOptional()
   @IsString()
+  example?: string;
+
+  @IsOptional()
+  @IsString()
   image?: string;
 
   @IsOptional()
@@ -148,6 +153,10 @@ export class UpdatePhraseDto {
   @IsOptional()
   @IsString()
   definition?: string;
+
+  @IsOptional()
+  @IsString()
+  example?: string;
 
   @IsOptional()
   @IsString()

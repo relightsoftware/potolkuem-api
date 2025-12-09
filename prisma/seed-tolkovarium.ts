@@ -21,55 +21,55 @@ async function main() {
     },
     {
       id: 2,
-      name: 'Дальний восток',
-      slug: 'dalniy-vostok',
-      description: 'Диалектные слова и выражения Дальнего Востока',
+      name: 'Архитектура',
+      slug: 'arhitektura',
+      description: 'Архитектурные термины и понятия',
       category: GameCategory.REGIONAL,
       order: 2,
       isActive: true,
     },
     {
       id: 3,
-      name: 'Поморье',
-      slug: 'pomorye',
-      description: 'Диалектные слова и выражения Поморья',
+      name: 'Дальний восток',
+      slug: 'dalniy-vostok',
+      description: 'Диалектные слова и выражения Дальнего Востока',
       category: GameCategory.REGIONAL,
       order: 3,
       isActive: true,
     },
     {
       id: 4,
-      name: 'Сибирь',
-      slug: 'sibir',
-      description: 'Диалектные слова и выражения Сибири',
+      name: 'Поморье',
+      slug: 'pomorye',
+      description: 'Диалектные слова и выражения Поморья',
       category: GameCategory.REGIONAL,
       order: 4,
       isActive: true,
     },
     {
       id: 5,
-      name: 'Урал',
-      slug: 'ural',
-      description: 'Диалектные слова и выражения Урала',
+      name: 'Сибирь',
+      slug: 'sibir',
+      description: 'Диалектные слова и выражения Сибири',
       category: GameCategory.REGIONAL,
       order: 5,
       isActive: true,
     },
     {
       id: 6,
-      name: 'Юг',
-      slug: 'yug',
-      description: 'Диалектные слова и выражения Юга России',
+      name: 'Урал',
+      slug: 'ural',
+      description: 'Диалектные слова и выражения Урала',
       category: GameCategory.REGIONAL,
       order: 6,
       isActive: true,
     },
     {
       id: 7,
-      name: 'Дополнения. Призвания',
-      slug: 'dopy-prizvaniya',
-      description: 'Дополнительные фразы и призвания',
-      category: GameCategory.EXTRA,
+      name: 'Юг',
+      slug: 'yug',
+      description: 'Диалектные слова и выражения Юга России',
+      category: GameCategory.REGIONAL,
       order: 7,
       isActive: true,
     },
@@ -90,12 +90,12 @@ async function main() {
 
   // 2. Импорт фраз из JSON
   console.log('\n2. Импорт фраз из JSON...');
-  const phrasesPath = path.join(__dirname, '../talk/phrases.json');
+  const phrasesPath = path.join(__dirname, '../talk/tolkovarium-phrases.json');
 
   if (!fs.existsSync(phrasesPath)) {
     throw new Error(
-      `Файл phrases.json не найден по пути: ${phrasesPath}\n` +
-        'Сначала запустите: cd talk && python3 excel-to-json.py',
+      `Файл tolkovarium-phrases.json не найден по пути: ${phrasesPath}\n` +
+        'Сначала запустите: cd talk && python3 parse-tolkovarium.py',
     );
   }
 
@@ -103,6 +103,11 @@ async function main() {
 
   console.log(`\nЗагружено фраз из JSON: ${phrasesData.length}`);
   console.log('Начинается импорт в БД...\n');
+
+  // Удаляем старые фразы перед импортом новых
+  console.log('Удаление старых фраз...');
+  const deletedCount = await prisma.phrase.deleteMany({});
+  console.log(`   Удалено старых фраз: ${deletedCount.count}`);
 
   let imported = 0;
   const batchSize = 100;
@@ -115,8 +120,8 @@ async function main() {
         gameId: phrase.gameId,
         phrase: phrase.phrase,
         definition: phrase.definition,
-        borderColor: phrase.borderColor || '#f9bf00',
-        bgColor: phrase.bgColor || '#ffffff',
+        example: phrase.example || null,
+        image: phrase.image || 'game:base',
         externalId: phrase.externalId,
         order: phrase.order,
         isActive: true,

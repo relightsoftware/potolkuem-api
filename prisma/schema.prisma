@@ -297,6 +297,7 @@ model Phrase {
   gameId     Int      @map("game_id")
   phrase     String   @db.VarChar(500)
   definition String   @db.Text
+  example    String?  @db.Text
   image      String?  @default("game:base") @db.VarChar(1000)
   externalId Int?     @map("external_id")
   order      Int      @default(0)
