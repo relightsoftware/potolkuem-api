@@ -228,6 +228,12 @@ export class PagesRepository {
         title: 'Вселенная игр Потолкуем',
       },
       { name: 'Мультик', path: '/mult', pageType: 'MULT', title: 'Мультик' },
+      {
+        name: 'Играть музыку',
+        path: '/play-music',
+        pageType: 'PLAYMUSIC',
+        title: 'Играть музыку',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
