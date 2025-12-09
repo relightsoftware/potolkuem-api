@@ -231,6 +231,7 @@ enum PageType {
   TOLKOVARIUM
   UNIVERSE
   MULT
+  PLAYMUSIC
 }
 
 enum BlogStatus {
