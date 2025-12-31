@@ -234,6 +234,30 @@ export class PagesRepository {
         pageType: 'PLAYMUSIC',
         title: 'Играть музыку',
       },
+      {
+        name: 'Классика 2.0',
+        path: '/klassika-pravila',
+        pageType: 'KLASSIKA_PRAVILA',
+        title: 'Классика 2.0',
+      },
+      {
+        name: 'Гастрономия - Правила',
+        path: '/gastronomiya-pravila',
+        pageType: 'GASTRONOMIYA_PRAVILA',
+        title: 'Гастрономия - Правила',
+      },
+      {
+        name: 'Живопись - Правила',
+        path: '/jivopis-pravila ',
+        pageType: 'JIVOPIS_PRAVILA',
+        title: 'Живопись - Правила',
+      },
+      {
+        name: 'Музыка - Правила',
+        path: '/music-pravila',
+        pageType: 'MUSIC_PRAVILA',
+        title: 'Музыка - Правила',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
