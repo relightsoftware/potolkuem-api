@@ -235,6 +235,12 @@ export class PagesRepository {
         title: 'Играть музыку',
       },
       {
+        name: 'Муызка - Кинематограф',
+        path: '/cinema-play',
+        pageType: 'CINEMAPLAY',
+        title: 'Муызка - Кинематограф',
+      },
+      {
         name: 'Классика 2.0',
         path: '/klassika-pravila',
         pageType: 'KLASSIKA_PRAVILA',
