@@ -316,6 +316,18 @@ model Phrase {
   @@map("phrases")
 }
 
+model Notification {
+  id String @id @default(uuid())
+
+  theme String
+  message Json
+
+  isRead Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 enum GameCategory {
   CLASSIC
   REGIONAL
