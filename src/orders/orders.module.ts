@@ -6,9 +6,14 @@ import { OrdersController } from './orders.controller';
 import { PublicOrdersController } from './public-orders.controller';
 import { OrdersRepository } from './repositories/orders.repository';
 import { PromoCodesModule } from '../promo-codes/promo-codes.module';
+import { PaymentsModule } from 'src/payments/payments.module';
 
 @Module({
-  imports: [PrismaModule, forwardRef(() => PromoCodesModule)],
+  imports: [
+    PrismaModule,
+    forwardRef(() => PromoCodesModule),
+    forwardRef(() => PaymentsModule),
+  ],
   controllers: [OrdersController, PublicOrdersController],
   providers: [OrdersService, OrdersRepository, PrismaService],
   exports: [OrdersService, OrdersRepository],
