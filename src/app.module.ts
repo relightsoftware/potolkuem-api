@@ -15,6 +15,8 @@ import { UploadModule } from './upload/upload.module';
 import { PromoCodesModule } from './promo-codes/promo-codes.module';
 import { TolkovariumModule } from './tolkovarium/tolkovarium.module';
 import { NotificationModule } from './notification/notification.module';
+import { CdekModule } from './cdek/cdek.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { NotificationModule } from './notification/notification.module';
     PromoCodesModule,
     TolkovariumModule,
     NotificationModule,
+    CdekModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

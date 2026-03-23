@@ -1,28 +1,42 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
-import { OrdersRepository, OrderFilters, OrderStats } from './repositories/orders.repository';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
+import {
+  OrdersRepository,
+  OrderFilters,
+  OrderStats,
+} from './repositories/orders.repository';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { OrderStatus } from '@prisma/client';
 import { PromoCodesService } from '../promo-codes/promo-codes.service';
+import { PaymentsService } from 'src/payments/payments.service';
 
 @Injectable()
 export class OrdersService {
   constructor(
     private ordersRepository: OrdersRepository,
     @Inject(forwardRef(() => PromoCodesService))
-    private promoCodesService: PromoCodesService
+    private promoCodesService: PromoCodesService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   async create(createOrderDto: CreateOrderDto) {
     // Валидация товаров в заказе
     if (!createOrderDto.items || createOrderDto.items.length === 0) {
-      throw new BadRequestException('Заказ должен содержать хотя бы один товар');
+      throw new BadRequestException(
+        'Заказ должен содержать хотя бы один товар',
+      );
     }
 
     // Проверяем корректность общей суммы без учета скидки
     const calculatedTotal = createOrderDto.items.reduce(
-      (sum, item) => sum + (item.price * item.quantity),
-      0
+      (sum, item) => sum + item.price * item.quantity,
+      0,
     );
 
     let discount = 0;
@@ -30,10 +44,14 @@ export class OrdersService {
 
     // Проверяем и применяем промокод если он есть
     if (createOrderDto.promoCode) {
-      const validation = await this.promoCodesService.validatePromoCode(createOrderDto.promoCode);
-      
+      const validation = await this.promoCodesService.validatePromoCode(
+        createOrderDto.promoCode,
+      );
+
       if (!validation.valid) {
-        throw new BadRequestException(validation.message || 'Промокод недействителен');
+        throw new BadRequestException(
+          validation.message || 'Промокод недействителен',
+        );
       }
 
       discount = Math.round((calculatedTotal * validation.discount!) / 100);
@@ -45,18 +63,40 @@ export class OrdersService {
     // Проверяем что итоговая сумма совпадает
     if (finalTotal !== createOrderDto.totalAmount) {
       throw new BadRequestException(
-        `Общая сумма заказа не соответствует расчетной. Ожидается: ${finalTotal}, получено: ${createOrderDto.totalAmount}`
+        `Общая сумма заказа не соответствует расчетной. Ожидается: ${finalTotal}, получено: ${createOrderDto.totalAmount}`,
       );
     }
 
-    return this.ordersRepository.create(createOrderDto, discount, promoCodeId);
+    const order = await this.ordersRepository.create(
+      createOrderDto,
+      discount,
+      promoCodeId,
+    );
+
+    try {
+      const payment = await this.paymentsService.createPayment(order);
+
+      return {
+        ...order,
+        confirmationUrl: payment.confirmation.confirmation_url,
+        paymentId: payment.id,
+      };
+    } catch (error) {
+      return { ...order, paymentError: true };
+    }
   }
 
   async findMany(
     page = 1,
     limit = 10,
-    filters: OrderFilters = {}
-  ): Promise<{ data: any[]; total: number; page: number; limit: number; totalPages: number }> {
+    filters: OrderFilters = {},
+  ): Promise<{
+    data: any[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
     const result = await this.ordersRepository.findMany(page, limit, filters);
     const totalPages = Math.ceil(result.total / limit);
 
@@ -70,7 +110,7 @@ export class OrdersService {
 
   async findById(id: string) {
     const order = await this.ordersRepository.findById(id);
-    
+
     if (!order) {
       throw new NotFoundException('Заказ не найден');
     }
@@ -80,7 +120,7 @@ export class OrdersService {
 
   async findByOrderNumber(orderNumber: string) {
     const order = await this.ordersRepository.findByOrderNumber(orderNumber);
-    
+
     if (!order) {
       throw new NotFoundException('Заказ не найден');
     }
@@ -105,7 +145,12 @@ export class OrdersService {
     return this.ordersRepository.updateStatus(id, status, processedById);
   }
 
-  async addComment(id: string, comment: string, authorId: string, authorName: string) {
+  async addComment(
+    id: string,
+    comment: string,
+    authorId: string,
+    authorName: string,
+  ) {
     // Проверяем существование заказа
     await this.findById(id);
 
@@ -113,7 +158,12 @@ export class OrdersService {
       throw new BadRequestException('Комментарий не может быть пустым');
     }
 
-    return this.ordersRepository.addComment(id, comment.trim(), authorId, authorName);
+    return this.ordersRepository.addComment(
+      id,
+      comment.trim(),
+      authorId,
+      authorName,
+    );
   }
 
   async delete(id: string) {
@@ -131,7 +181,10 @@ export class OrdersService {
     return this.ordersRepository.getStats();
   }
 
-  private validateStatusTransition(currentStatus: OrderStatus, newStatus: OrderStatus) {
+  private validateStatusTransition(
+    currentStatus: OrderStatus,
+    newStatus: OrderStatus,
+  ) {
     const validTransitions: Record<OrderStatus, OrderStatus[]> = {
       [OrderStatus.PENDING]: [OrderStatus.PROCESSING, OrderStatus.CANCELLED],
       [OrderStatus.PROCESSING]: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
@@ -140,10 +193,10 @@ export class OrdersService {
     };
 
     const allowedTransitions = validTransitions[currentStatus];
-    
+
     if (!allowedTransitions.includes(newStatus)) {
       throw new BadRequestException(
-        `Нельзя изменить статус с "${this.getStatusName(currentStatus)}" на "${this.getStatusName(newStatus)}"`
+        `Нельзя изменить статус с "${this.getStatusName(currentStatus)}" на "${this.getStatusName(newStatus)}"`,
       );
     }
   }
