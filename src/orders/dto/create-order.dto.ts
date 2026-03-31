@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsEmail, IsEnum, IsArray, ValidateNested, IsInt, Min, IsOptional } from 'class-validator';
+import { IsString, IsEmail, IsEnum, IsArray, ValidateNested, IsInt, Min, IsOptional, IsObject, IsIn, IsNotEmpty, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
-import { DeliveryMethod, PaymentMethod } from '@prisma/client';
+import { OrderDeliveryMethod } from '@prisma/client';
 
 export class OrderItemDto {
   @ApiProperty({
@@ -30,6 +30,48 @@ export class OrderItemDto {
   price: number;
 }
 
+export class CreateOrderDeliveryDto {
+  @ApiProperty({
+    description: 'Расчетная стоимость доставки',
+    example: 320,
+  })
+  @IsInt()
+  sum: number
+
+  @ApiProperty({
+    description: 'Метод доставки',
+    example: 'COURIER',
+  })
+  @IsEnum(OrderDeliveryMethod)
+  method: OrderDeliveryMethod
+
+  @ApiProperty({
+    description: 'Код города в системе СДЭК',
+    example: 912,
+  })
+  @IsInt()
+  @IsNotEmpty()
+  cityCode: number
+
+  @ApiProperty({
+    description: 'Код пункта выдачи в системе СДЭК',
+    example: 'SPB3',
+  })
+  @IsString()
+  @ValidateIf(o => o.method === OrderDeliveryMethod.COURIER)
+  @IsOptional()
+  pickupPointCode?: string
+
+  @ApiProperty({
+    description: 'Адрес доставки на дом',
+    example: 'Пулковское ш. 14с6',
+  })
+  @IsString()
+  @ValidateIf(o => o.method === OrderDeliveryMethod.PICKUP_POINT)
+  @IsOptional()
+  courierAddres?: string
+}
+
 export class CreateOrderDto {
   @ApiProperty({
     description: 'Имя покупателя',
@@ -51,29 +93,6 @@ export class CreateOrderDto {
   })
   @IsEmail()
   customerEmail: string;
-
-  @ApiProperty({
-    description: 'Адрес доставки',
-    example: 'г. Москва, ул. Пушкина, д.8, кв. 2'
-  })
-  @IsString()
-  deliveryAddress: string;
-
-  @ApiProperty({
-    description: 'Способ доставки',
-    enum: DeliveryMethod,
-    example: DeliveryMethod.COURIER
-  })
-  @IsEnum(DeliveryMethod)
-  deliveryMethod: DeliveryMethod;
-
-  @ApiProperty({
-    description: 'Способ оплаты',
-    enum: PaymentMethod,
-    example: PaymentMethod.YANDEX_PAY
-  })
-  @IsEnum(PaymentMethod)
-  paymentMethod: PaymentMethod;
 
   @ApiProperty({
     description: 'Общая сумма заказа в копейках',
@@ -101,4 +120,13 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   promoCode?: string;
+
+  @ApiProperty({
+    description: 'Параметры для доставки',
+    type: CreateOrderDeliveryDto
+  })
+  @IsObject()
+  @ValidateNested({ each: true })
+  @Type(() => CreateOrderDeliveryDto)
+  delivery: CreateOrderDeliveryDto
 }

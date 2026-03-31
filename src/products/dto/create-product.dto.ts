@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsInt, Min, Max, IsBoolean, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsInt, Min, Max, IsBoolean, IsArray, ValidateNested, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProductRuleDto {
@@ -32,8 +32,6 @@ export class GameFeatureDto {
   })
   @IsString()
   description: string;
-
-
 }
 
 export class ContentImageDto {
@@ -391,4 +389,40 @@ export class CreateProductDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiProperty({
+    description: 'Длина коробки(см)',
+    example: 10
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  length: number
+
+  @ApiProperty({
+    description: 'Ширина коробки(см)',
+    example: 10
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  width: number
+
+  @ApiProperty({
+    description: 'Высота коробки(см)',
+    example: 10
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  height: number
+
+  @ApiProperty({
+    description: 'Вес (г)',
+    example: 1000
+  })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  weight: number
 }

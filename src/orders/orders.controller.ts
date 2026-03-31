@@ -19,7 +19,7 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderDto, ChangeOrderStatusDto, AddOrderCommentDto } from './dto/update-order.dto';
 import { OrderFilters } from './repositories/orders.repository';
 import { OrderResponse, PaginatedOrdersResponse, OrderStatsResponse } from './responses/order.response';
-import { OrderStatus, DeliveryMethod, PaymentMethod } from '@prisma/client';
+import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -86,18 +86,6 @@ export class OrdersController {
     enum: OrderStatus
   })
   @ApiQuery({
-    name: 'deliveryMethod',
-    required: false,
-    description: 'Фильтр по способу доставки',
-    enum: DeliveryMethod
-  })
-  @ApiQuery({
-    name: 'paymentMethod',
-    required: false,
-    description: 'Фильтр по способу оплаты',
-    enum: PaymentMethod
-  })
-  @ApiQuery({
     name: 'dateFrom',
     required: false,
     description: 'Фильтр по дате создания (от)',
@@ -124,8 +112,6 @@ export class OrdersController {
     @Query('limit') limit = 10,
     @Query('search') search?: string,
     @Query('status') status?: OrderStatus,
-    @Query('deliveryMethod') deliveryMethod?: DeliveryMethod,
-    @Query('paymentMethod') paymentMethod?: PaymentMethod,
     @Query('dateFrom') dateFrom?: string,
     @Query('dateTo') dateTo?: string,
     @Query('processedBy') processedBy?: string,
@@ -133,8 +119,6 @@ export class OrdersController {
     const filters: OrderFilters = {
       search,
       status,
-      deliveryMethod,
-      paymentMethod,
       dateFrom,
       dateTo,
       processedBy,

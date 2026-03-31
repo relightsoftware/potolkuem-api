@@ -122,31 +122,31 @@ model BlogPost {
 }
 
 model Product {
-  id                 String          @id @default(uuid())
+  id                 String      @id @default(uuid())
   name               String
-  slug               String          @unique
+  slug               String      @unique
   description        String?
   price              Int
-  stock              Int             @default(0)
-  difficulty         Int             @default(3)
+  stock              Int         @default(0)
+  difficulty         Int         @default(3)
   rules              Json?
   metaTitle          String?
   metaDescription    String?
   seoKeywords        String?
-  isActive           Boolean         @default(true)
-  createdAt          DateTime        @default(now()) @map("created_at")
-  updatedAt          DateTime        @updatedAt @map("updated_at")
+  isActive           Boolean     @default(true)
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
   additional         String?
-  additionalLabel    String? @map("additional_label")
+  additionalLabel    String?     @map("additional_label")
   characters         String?
-  charactersLabel    String? @map("characters_label")
+  charactersLabel    String?     @map("characters_label")
   contentImages      Json?
   featuresImage      String?
   gameFeatures       Json?
   materials          String?
-  materialsLabel     String? @map("materials_label")
+  materialsLabel     String?     @map("materials_label")
   phrases            String?
-  phrasesLabel       String? @map("phrases_label")
+  phrasesLabel       String?     @map("phrases_label")
   planetImage        String?
   storyDescription   String?
   storyTitle         String?
@@ -163,30 +163,34 @@ model Product {
   packagingFaceImage String?
   orderItems         OrderItem[]
 
+  length Int?
+  width  Int?
+  height Int?
+  weight Int?
+
   @@map("products")
 }
 
 model Order {
-  id              String         @id @default(uuid())
-  orderNumber     String         @unique
-  customerName    String
-  customerPhone   String
-  customerEmail   String
-  deliveryAddress String
-  deliveryMethod  DeliveryMethod
-  paymentMethod   PaymentMethod
-  totalAmount     Int
-  discount        Int            @default(0)
-  promoCode       String?
-  status          OrderStatus    @default(PENDING)
-  adminComments   Json?
-  createdAt       DateTime       @default(now()) @map("created_at")
-  updatedAt       DateTime       @updatedAt @map("updated_at")
-  processedById   String?
-  promoCodeId     String?
-  items           OrderItem[]
-  processedBy     User?          @relation(fields: [processedById], references: [id])
-  appliedPromoCode PromoCode?   @relation(fields: [promoCodeId], references: [id])
+  id               String      @id @default(uuid())
+  orderNumber      String      @unique
+  customerName     String
+  customerPhone    String
+  customerEmail    String
+  totalAmount      Int
+  discount         Int         @default(0)
+  promoCode        String?
+  status           OrderStatus @default(PENDING)
+  adminComments    Json?
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  processedById    String?
+  promoCodeId      String?
+  items            OrderItem[]
+  processedBy      User?       @relation(fields: [processedById], references: [id])
+  appliedPromoCode PromoCode?  @relation(fields: [promoCodeId], references: [id])
+
+  delivery OrderDelivery?
 
   @@map("orders")
 }
@@ -202,6 +206,29 @@ model OrderItem {
   product   Product  @relation(fields: [productId], references: [id])
 
   @@map("order_items")
+}
+
+model OrderDelivery {
+  id String @id @default(uuid())
+
+  externalUUID String?
+  trackNumber  Int?
+
+  sum             Int                 @default(0)
+  method          OrderDeliveryMethod
+  cityCode        Int
+  pickupPointCode String?
+  courierAddres   String?
+
+  orderId String @unique @map("order_id")
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+}
+
+enum OrderDeliveryMethod {
+  PICKUP_POINT
+  COURIER
 }
 
 enum UserRole {
@@ -253,27 +280,16 @@ enum OrderStatus {
   CANCELLED
 }
 
-enum DeliveryMethod {
-  COURIER
-  CDEK
-}
-
-enum PaymentMethod {
-  YANDEX_PAY
-  SBER_PAY
-  CARD
-}
-
 model PromoCode {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  discount    Int
-  maxUses     Int      @default(0) @map("max_uses")
-  usedCount   Int      @default(0) @map("used_count")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  orders      Order[]
+  id        String   @id @default(uuid())
+  code      String   @unique
+  discount  Int
+  maxUses   Int      @default(0) @map("max_uses")
+  usedCount Int      @default(0) @map("used_count")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  orders    Order[]
 
   @@map("promo_codes")
 }
@@ -319,7 +335,7 @@ model Phrase {
 model Notification {
   id String @id @default(uuid())
 
-  theme String
+  theme   String
   message Json
 
   isRead Boolean @default(false)
@@ -333,4 +349,3 @@ enum GameCategory {
   REGIONAL
   EXTRA
 }
-

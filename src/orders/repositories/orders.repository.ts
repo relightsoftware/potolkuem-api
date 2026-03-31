@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, OrderStatus, DeliveryMethod, PaymentMethod } from '@prisma/client';
+import { Prisma, OrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateOrderDto, OrderItemDto } from '../dto/create-order.dto';
 import { UpdateOrderDto, AdminCommentDto } from '../dto/update-order.dto';
@@ -7,8 +7,6 @@ import { UpdateOrderDto, AdminCommentDto } from '../dto/update-order.dto';
 export interface OrderFilters {
   search?: string;
   status?: OrderStatus;
-  deliveryMethod?: DeliveryMethod;
-  paymentMethod?: PaymentMethod;
   dateFrom?: string;
   dateTo?: string;
   processedBy?: string;
@@ -39,15 +37,21 @@ export class OrdersRepository {
           customerName: data.customerName,
           customerPhone: data.customerPhone,
           customerEmail: data.customerEmail,
-          deliveryAddress: data.deliveryAddress,
-          deliveryMethod: data.deliveryMethod,
-          paymentMethod: data.paymentMethod,
           totalAmount: data.totalAmount,
           discount,
           promoCode: data.promoCode?.toUpperCase(),
           promoCodeId,
           status: OrderStatus.PENDING,
           adminComments: [],
+          delivery: {
+            create: {
+                sum: data.delivery.sum,
+                method: data.delivery.method,
+                cityCode: data.delivery.cityCode,
+                pickupPointCode: data.delivery.pickupPointCode,
+                courierAddres: data.delivery.courierAddres
+              }
+          },
         },
       });
 
@@ -84,21 +88,12 @@ export class OrdersRepository {
         customerName: order.customerName,
         customerPhone: order.customerPhone,
         customerEmail: order.customerEmail,
-        deliveryAddress: order.deliveryAddress,
-        deliveryMethod: order.deliveryMethod,
-        paymentMethod: order.paymentMethod,
         totalAmount: order.totalAmount,
         discount: order.discount,
         promoCode: order.promoCode,
         status: order.status,
-        items: orderItems.map(item => ({
-          id: item.id,
-          quantity: item.quantity,
-          price: item.price,
-          productId: item.productId
-        })),
         createdAt: order.createdAt,
-        updatedAt: order.updatedAt
+        updatedAt: order.updatedAt,
       };
     });
   }
@@ -125,16 +120,6 @@ export class OrdersRepository {
     // Фильтр по статусу
     if (filters.status) {
       where.status = filters.status;
-    }
-
-    // Фильтр по способу доставки
-    if (filters.deliveryMethod) {
-      where.deliveryMethod = filters.deliveryMethod;
-    }
-
-    // Фильтр по способу оплаты
-    if (filters.paymentMethod) {
-      where.paymentMethod = filters.paymentMethod;
     }
 
     // Фильтр по дате создания
@@ -179,6 +164,7 @@ export class OrdersRepository {
               email: true,
             },
           },
+          delivery: true
         },
       }),
       this.prisma.order.count({ where }),
@@ -210,6 +196,7 @@ export class OrdersRepository {
             email: true,
           },
         },
+        delivery: true
       },
     });
   }
@@ -237,6 +224,7 @@ export class OrdersRepository {
             email: true,
           },
         },
+        delivery: true
       },
     });
   }
@@ -246,10 +234,13 @@ export class OrdersRepository {
       customerName: data.customerName,
       customerPhone: data.customerPhone,
       customerEmail: data.customerEmail,
-      deliveryAddress: data.deliveryAddress,
-      deliveryMethod: data.deliveryMethod,
-      paymentMethod: data.paymentMethod,
       updatedAt: new Date(),
+      delivery: {
+        update: {
+          externalUUID: data.delivery.externalUUID,
+          trackNumber: data.delivery.trackNumber
+        }
+      }
     };
 
     return this.prisma.order.update({
@@ -275,6 +266,7 @@ export class OrdersRepository {
             email: true,
           },
         },
+        delivery: true
       },
     });
   }
@@ -307,6 +299,7 @@ export class OrdersRepository {
             email: true,
           },
         },
+        delivery: true
       },
     });
   }
@@ -353,6 +346,7 @@ export class OrdersRepository {
             email: true,
           },
         },
+        delivery: true
       },
     });
   }

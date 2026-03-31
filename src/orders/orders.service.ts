@@ -4,6 +4,8 @@ import {
   BadRequestException,
   Inject,
   forwardRef,
+  BadGatewayException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import {
   OrdersRepository,
@@ -61,7 +63,7 @@ export class OrdersService {
     const finalTotal = calculatedTotal - discount;
 
     // Проверяем что итоговая сумма совпадает
-    if (finalTotal !== createOrderDto.totalAmount) {
+    if (finalTotal + createOrderDto.delivery.sum * 100 !== createOrderDto.totalAmount) {
       throw new BadRequestException(
         `Общая сумма заказа не соответствует расчетной. Ожидается: ${finalTotal}, получено: ${createOrderDto.totalAmount}`,
       );
@@ -73,16 +75,14 @@ export class OrdersService {
       promoCodeId,
     );
 
-    try {
-      const payment = await this.paymentsService.createPayment(order);
+    const createdOrder = await this.findById(order.id)
 
-      return {
-        ...order,
-        confirmationUrl: payment.confirmation.confirmation_url,
-        paymentId: payment.id,
-      };
+    try {
+      const payment = await this.paymentsService.create(createdOrder);
+      return {...createdOrder, payment};
     } catch (error) {
-      return { ...order, paymentError: true };
+      console.log(error)
+      throw new InternalServerErrorException('Ошибка при создании платежа')
     }
   }
 
