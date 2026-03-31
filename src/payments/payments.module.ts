@@ -1,10 +1,24 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { PaymentsController } from './payments.controller';
-import { OrdersModule } from 'src/orders/orders.module';
+import { YookassaModule } from 'nestjs-yookassa';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { PrismaModule } from 'src/prisma/prisma.module';
+import { CdekModule } from 'src/cdek/cdek.module';
 
 @Module({
-  imports: [forwardRef(() => OrdersModule)],
+  imports: [
+    YookassaModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        shopId: configService.getOrThrow<string>('YOOKASSA_SHOP_ID'),
+        apiKey: configService.getOrThrow<string>('YOOKASSA_SECRET_KEY'),
+      }),
+    }),
+    PrismaModule,
+    CdekModule
+  ],
   controllers: [PaymentsController],
   providers: [PaymentsService],
   exports: [PaymentsService],

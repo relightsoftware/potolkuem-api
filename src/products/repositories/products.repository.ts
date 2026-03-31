@@ -79,6 +79,11 @@ export class ProductsRepository {
         metaDescription: data.metaDescription,
         seoKeywords: data.seoKeywords,
         isActive: data.isActive ?? true,
+
+        length: data.length,
+        width: data.width,
+        height: data.height,
+        weight: data.weight
       },
     });
   }
@@ -204,6 +209,11 @@ export class ProductsRepository {
       seoKeywords: data.seoKeywords,
       isActive: data.isActive,
       updatedAt: new Date(),
+
+      length: data.length,
+      width: data.width,
+      height: data.height,
+      weight: data.weight
     };
 
     if (data.rules !== undefined) {

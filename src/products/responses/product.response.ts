@@ -166,6 +166,34 @@ export class ProductResponse {
     nullable: true
   })
   storyVideoPreview?: string | null;
+
+  @ApiProperty({
+    description: 'Длина коробки(см)',
+    example: 10,
+    nullable: true
+  })
+  length: number
+
+  @ApiProperty({
+    description: 'Ширина коробки(см)',
+    example: 10,
+    nullable: true
+  })
+  width: number
+
+  @ApiProperty({
+    description: 'Высота коробки(см)',
+    example: 10,
+    nullable: true
+  })
+  height: number
+
+  @ApiProperty({
+    description: 'Вес (г)',
+    example: 1000,
+    nullable: true
+  })
+  weight: number
 }
 
 export class PaginatedProductsResponse {

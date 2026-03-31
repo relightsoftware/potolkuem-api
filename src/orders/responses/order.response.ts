@@ -1,5 +1,50 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { OrderStatus, DeliveryMethod, PaymentMethod } from '@prisma/client';
+import { OrderDeliveryMethod, OrderStatus } from '@prisma/client';
+
+export class OrderDeliveryResponse {  
+  @ApiProperty({
+    description: 'UUID доставки в системе СДЭК для получения трекномера заказа',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  externalUUID?: string
+
+  @ApiProperty({
+    description: 'Трекномер заказа для отслеживания в системе СДЭК',
+    example: 10212255886,
+  })
+  trackNumber?: number
+
+  @ApiProperty({
+    description: 'Расчетная стоимость доставки',
+    example: 320,
+  })
+  sum: number
+
+  @ApiProperty({
+    description: 'Метод доставки',
+    enum: OrderDeliveryMethod,
+    example: 'COURIER',
+  })
+  method: OrderDeliveryMethod;
+
+  @ApiProperty({
+    description: 'Код города в системе СДЭК',
+    example: 912,
+  })
+  cityCode: number
+
+  @ApiProperty({
+    description: 'Код пункта выдачи в системе СДЭК',
+    example: 'SPB3',
+  })
+  pickupPointCode?: string
+
+  @ApiProperty({
+    description: 'Адрес доставки на дом',
+    example: 'Пулковское ш. 14с6',
+  })
+  courierAddres?: string
+}
 
 export class OrderItemResponse {
   @ApiProperty({
@@ -96,26 +141,6 @@ export class OrderResponse {
   customerEmail: string;
 
   @ApiProperty({
-    description: 'Адрес доставки',
-    example: 'г. Москва, ул. Пушкина, д.8, кв. 2'
-  })
-  deliveryAddress: string;
-
-  @ApiProperty({
-    description: 'Способ доставки',
-    enum: DeliveryMethod,
-    example: DeliveryMethod.COURIER
-  })
-  deliveryMethod: DeliveryMethod;
-
-  @ApiProperty({
-    description: 'Способ оплаты',
-    enum: PaymentMethod,
-    example: PaymentMethod.YANDEX_PAY
-  })
-  paymentMethod: PaymentMethod;
-
-  @ApiProperty({
     description: 'Общая сумма заказа в копейках',
     example: 699800
   })
@@ -181,6 +206,12 @@ export class OrderResponse {
     example: '2024-01-15T12:00:00.000Z'
   })
   updatedAt: Date;
+
+  @ApiProperty({
+    description: 'Параметры для доставки',
+    type: OrderDeliveryResponse
+  })
+  delivery: OrderDeliveryResponse
 }
 
 export class PaginatedOrdersResponse {

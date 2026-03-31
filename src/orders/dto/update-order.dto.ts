@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsEnum, IsOptional, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsInt, IsObject, ValidateNested } from 'class-validator';
+import { OrderStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { OrderStatus, DeliveryMethod, PaymentMethod } from '@prisma/client';
 
 export class AdminCommentDto {
   @ApiProperty({
@@ -24,6 +24,24 @@ export class AdminCommentDto {
   })
   @IsString()
   createdAt: string;
+}
+
+export class UpdateOrderDeliveryDto {
+  @ApiProperty({
+    description: 'UUID доставки в системе СДЭК для получения трекномера заказа',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  @IsString()
+  @IsOptional()
+  externalUUID?: string
+
+  @ApiProperty({
+    description: 'Трекномер заказа для отслеживания в системе СДЭК',
+    example: 10212255886,
+  })
+  @IsInt()
+  @IsOptional()
+  trackNumber?: number
 }
 
 export class UpdateOrderDto {
@@ -53,33 +71,15 @@ export class UpdateOrderDto {
   @IsOptional()
   @IsString()
   customerEmail?: string;
-
+  
   @ApiProperty({
-    description: 'Адрес доставки',
-    example: 'г. Москва, ул. Пушкина, д.8, кв. 2',
-    required: false
+    description: 'Параметры для доставки',
+    type: UpdateOrderDeliveryDto
   })
-  @IsOptional()
-  @IsString()
-  deliveryAddress?: string;
-
-  @ApiProperty({
-    description: 'Способ доставки',
-    enum: DeliveryMethod,
-    required: false
-  })
-  @IsOptional()
-  @IsEnum(DeliveryMethod)
-  deliveryMethod?: DeliveryMethod;
-
-  @ApiProperty({
-    description: 'Способ оплаты',
-    enum: PaymentMethod,
-    required: false
-  })
-  @IsOptional()
-  @IsEnum(PaymentMethod)
-  paymentMethod?: PaymentMethod;
+  @IsObject()
+  @ValidateNested({ each: true })
+  @Type(() => UpdateOrderDeliveryDto)
+  delivery: UpdateOrderDeliveryDto
 }
 
 export class ChangeOrderStatusDto {
