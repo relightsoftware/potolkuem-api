@@ -17,7 +17,7 @@ import { CdekModule } from 'src/cdek/cdek.module';
       }),
     }),
     PrismaModule,
-    CdekModule
+    CdekModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],

@@ -168,6 +168,8 @@ model Product {
   height Int?
   weight Int?
 
+  eventsGame EventGame?
+
   @@map("products")
 }
 
@@ -348,4 +350,89 @@ enum GameCategory {
   CLASSIC
   REGIONAL
   EXTRA
+}
+
+model Event {
+  id String @id @default(uuid())
+
+  startDate DateTime
+  endDate DateTime
+
+  price Int
+
+  maxTickets Int
+
+  tickets Ticket[]
+
+  game EventGame @relation(fields: [gameId], references: [id])
+  gameId String
+  host Host @relation(fields: [hostId], references: [id])
+  hostId String
+  location Location @relation(fields: [locationId], references: [id])
+  locationId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EventGame {
+  id String @id @default(uuid())
+
+  product Product @relation(fields: [productId], references: [id])
+  productId String @unique
+
+  preview String
+  description String
+  primaryColor String
+  secondaryColor String
+
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Host {
+  id String @id @default(uuid())
+
+  avatar String?
+  name String
+
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Location {
+  id String @id @default(uuid())
+
+  address String
+
+  events Event[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Ticket {
+  id String @id @default(uuid())
+
+  name String
+  email String
+  phone String
+  code Int
+  status TicketStatus @default(PENDING)
+
+  event Event @relation(fields: [eventId], references: [id])
+  eventId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum TicketStatus {
+  PENDING
+  SUCCESS
+  FAILED
 }
