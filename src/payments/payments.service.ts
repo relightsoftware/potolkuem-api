@@ -87,36 +87,69 @@ export class PaymentsService {
   async handleWebhook(dto: any, ip: string) {
     // this.verifyWebhook(ip);
 
-    const orderId = dto.object.metadata.order_id;
+    let orderId = null;
+    let ticketId = null;
     const paymentId = dto.object.id;
 
-    console.log(dto);
+    if (dto.object.metadata.order_id) {
+      orderId = dto.object.metadata.order_id;
+    } else if (dto.object.metadata.ticketId) {
+      ticketId = dto.object.metadata.ticketId;
+    }
 
     switch (dto.event) {
       case 'payment.waiting_for_capture':
         await this.yookassaSevice.payments.capture(paymentId);
         break;
       case 'payment.succeeded':
-        await this.prismaService.order.update({
-          where: {
-            id: orderId,
-          },
-          data: {
-            status: 'PROCESSING',
-          },
-        });
+        if (orderId) {
+          await this.prismaService.order.update({
+            where: {
+              id: orderId,
+            },
+            data: {
+              status: 'PROCESSING',
+            },
+          });
 
-        await this.cdekService.create(orderId);
+          await this.cdekService.create(orderId);
+        }
+
+        if (ticketId) {
+          await this.prismaService.ticket.update({
+            where: {
+              id: ticketId,
+            },
+            data: {
+              status: 'SUCCESS',
+            },
+          });
+        }
+
         break;
       case 'payment.canceled':
-        await this.prismaService.order.update({
-          where: {
-            id: orderId,
-          },
-          data: {
-            status: 'CANCELLED',
-          },
-        });
+        if (orderId) {
+          await this.prismaService.order.update({
+            where: {
+              id: orderId,
+            },
+            data: {
+              status: 'CANCELLED',
+            },
+          });
+        }
+
+        if (ticketId) {
+          await this.prismaService.ticket.update({
+            where: {
+              id: ticketId,
+            },
+            data: {
+              status: 'FAILED',
+            },
+          });
+        }
+
         break;
     }
   }

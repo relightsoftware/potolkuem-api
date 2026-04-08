@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -27,8 +32,8 @@ export class S3Service {
    * Загружает файл в S3 бакет
    */
   async uploadFile(
-    file: Express.Multer.File, 
-    folder: string = ''
+    file: Express.Multer.File,
+    folder: string = '',
   ): Promise<{ url: string; key: string }> {
     const fileExtension = file.originalname.split('.').pop();
     const fileName = `${uuidv4()}.${fileExtension}`;
@@ -50,7 +55,7 @@ export class S3Service {
       await upload.done();
 
       const url = `${this.configService.get<string>('s3.endpoint')}/${this.bucket}/${key}`;
-      
+
       return { url, key };
     } catch (error) {
       throw new Error(`Ошибка загрузки файла в S3: ${error.message}`);
@@ -62,10 +67,12 @@ export class S3Service {
    */
   async deleteFile(key: string): Promise<void> {
     try {
-      await this.s3Client.send(new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-      }));
+      await this.s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        }),
+      );
     } catch (error) {
       throw new Error(`Ошибка удаления файла из S3: ${error.message}`);
     }
@@ -76,10 +83,12 @@ export class S3Service {
    */
   async fileExists(key: string): Promise<boolean> {
     try {
-      await this.s3Client.send(new GetObjectCommand({
-        Bucket: this.bucket,
-        Key: key,
-      }));
+      await this.s3Client.send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+        }),
+      );
       return true;
     } catch (error) {
       return false;
