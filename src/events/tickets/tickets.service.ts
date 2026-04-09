@@ -21,6 +21,15 @@ export class TicketsService {
     private readonly yookassaSevice: YookassaService,
   ) {}
 
+  public async findAllByEventId(eventId: string) {
+    return await this.prismaService.ticket.findMany({
+      where: {
+        eventId,
+        status: 'SUCCESS',
+      },
+    });
+  }
+
   public async create(dto: CreateTicketRequest) {
     const event = await this.prismaService.event.findUnique({
       where: {

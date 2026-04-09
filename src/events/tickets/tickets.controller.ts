@@ -1,10 +1,15 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { TicketsService } from './tickets.service';
 import { CreateTicketRequest } from './dto/tickets.dto';
 
 @Controller()
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
+
+  @Get()
+  public async fingAllByEventId(@Query('event_id') eventId: string) {
+    return await this.ticketsService.findAllByEventId(eventId);
+  }
 
   @Post()
   public async create(@Body() dto: CreateTicketRequest) {
