@@ -17,7 +17,7 @@ export class EventsController {
   }
 
   @Delete(':id')
-  public async delete(@Param() id: string) {
+  public async delete(@Param('id') id: string) {
     return await this.eventsService.delete(id);
   }
 }

@@ -5,6 +5,7 @@ import { YookassaModule } from 'nestjs-yookassa';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { CdekModule } from 'src/cdek/cdek.module';
+import { MailModule } from 'src/mail/mail.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { CdekModule } from 'src/cdek/cdek.module';
     }),
     PrismaModule,
     CdekModule,
+    MailModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],

@@ -10,6 +10,9 @@ import { OrderResponse } from 'src/orders/responses/order.response';
 import CIDR from 'ip-cidr';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CdekService } from 'src/cdek/cdek.service';
+import { MailService } from 'src/mail/mail.service';
+import TicketTemplate from 'src/mail/templates/ticket.template';
+import { render } from '@react-email/components';
 
 @Injectable()
 export class PaymentsService {
@@ -20,6 +23,7 @@ export class PaymentsService {
     private readonly prismaService: PrismaService,
     private readonly yookassaSevice: YookassaService,
     private cdekService: CdekService,
+    private readonly mailService: MailService,
   ) {
     this.ALLOWED_IPS = [
       '185.71.76.0/27',
@@ -116,13 +120,33 @@ export class PaymentsService {
         }
 
         if (ticketId) {
-          await this.prismaService.ticket.update({
+          const ticket = await this.prismaService.ticket.update({
             where: {
               id: ticketId,
             },
             data: {
               status: 'SUCCESS',
             },
+            include: {
+              event: {
+                include: {
+                  game: {
+                    include: {
+                      product: true,
+                    },
+                  },
+                  location: true,
+                },
+              },
+            },
+          });
+
+          const html = await render(TicketTemplate({ ticket }));
+
+          this.mailService.sendMail({
+            to: ticket.email,
+            subject: 'Ваш билет на игру',
+            html,
           });
         }
 
@@ -140,12 +164,9 @@ export class PaymentsService {
         }
 
         if (ticketId) {
-          await this.prismaService.ticket.update({
+          await this.prismaService.ticket.delete({
             where: {
               id: ticketId,
-            },
-            data: {
-              status: 'FAILED',
             },
           });
         }
