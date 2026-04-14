@@ -165,6 +165,8 @@ export class TicketsService {
       });
 
       return { ok: true };
+    } catch (error) {
+      console.log(error);
     } finally {
       await browser.close();
     }
