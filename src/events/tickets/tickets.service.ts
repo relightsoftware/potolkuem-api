@@ -143,7 +143,7 @@ export class TicketsService {
         height: 1200,
         deviceScaleFactor: 2,
       });
-      await page.setContent(html, { waitUntil: 'networkidle0' });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
 
       const screenshotBuffer = await page.screenshot({
         type: 'png',
