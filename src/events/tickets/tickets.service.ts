@@ -12,6 +12,11 @@ import {
   YookassaService,
 } from 'nestjs-yookassa';
 import { ConfigService } from '@nestjs/config';
+import { MailService } from 'src/mail/mail.service';
+import * as path from 'path';
+import * as fs from 'fs';
+import * as puppeteer from 'puppeteer';
+import { format } from 'date-fns';
 
 @Injectable()
 export class TicketsService {
@@ -19,6 +24,7 @@ export class TicketsService {
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
     private readonly yookassaSevice: YookassaService,
+    private readonly mailService: MailService,
   ) {}
 
   public async findAllByEventId(eventId: string) {
@@ -121,5 +127,163 @@ export class TicketsService {
         id,
       },
     });
+  }
+
+  public async sendTicket(ticket: any) {
+    const html = this.buildTicketHtml(ticket);
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+
+    try {
+      const page = await browser.newPage();
+      await page.setViewport({
+        width: 600,
+        height: 1200,
+        deviceScaleFactor: 2,
+      });
+      await page.setContent(html, { waitUntil: 'networkidle0' });
+
+      const screenshotBuffer = await page.screenshot({
+        type: 'png',
+        fullPage: false,
+        clip: { x: 0, y: 0, width: 600, height: 1200 },
+      });
+
+      await this.mailService.sendMail({
+        to: ticket.email,
+        subject: 'Ваш билет в клуб «Потолкуем?»',
+        html: 'Ваш билет прикреплён в формате PNG.',
+        attachments: [
+          {
+            filename: 'ticket.png',
+            content: Buffer.from(screenshotBuffer),
+            contentType: 'image/png',
+          },
+        ],
+      });
+
+      return { ok: true };
+    } finally {
+      await browser.close();
+    }
+  }
+
+  private buildTicketHtml(ticket: any): string {
+    const templateImagePath = path.resolve(
+      __dirname,
+      '../../../assets/ticket.png',
+    );
+    const templateBase64 = this.imageToBase64(templateImagePath);
+
+    return `
+    <!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 600px;
+        font-family: "Arial", sans-serif;
+        background: #203553;
+        overflow: hidden;
+      }
+
+      .ticket-wrapper {
+        position: relative;
+        width: 600px;
+        height: 1200px;
+        position: relative;
+      }
+
+      .ticket-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .field {
+        position: absolute;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 20px;
+        text-transform: uppercase;
+        color: black;
+        z-index: 2;
+        font-weight: bold;
+      }
+
+      .date-field {
+        left: 25%;
+        bottom: 23.75%;
+      }
+
+      .address-field {
+        left: 30%;
+        bottom: 16.5%;
+        max-width: 25%;
+      }
+
+      .code-field {
+        left: 30%;
+        bottom: 12.8%;
+        font-weight: bold;
+      }
+
+      .time-field {
+        right: 24%;
+        bottom: 23.75%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ticket-wrapper">
+      <!-- Шаблон билета как фон -->
+      <img class="ticket-bg" src="data:image/png;base64,${templateBase64}" alt="ticket" />
+
+      <!-- ДАТА -->
+      <div class="field date-field">${this.escapeHtml(format(ticket.event.startDate, 'dd.MM.yyyy'))}</div>
+
+      <!-- ВРЕМЯ -->
+      <div class="field time-field">${this.escapeHtml(format(ticket.event.startDate, 'HH:mm'))}</div>
+
+      <!-- МЕСТО -->
+      <div class="field address-field">${this.escapeHtml(ticket.event.location.address)}</div>
+
+      <!-- НОМЕР -->
+      <div class="field code-field">${this.escapeHtml(ticket.code)}</div>
+    </div>
+  </body>
+</html>
+`;
+  }
+
+  private imageToBase64(filePath: string): string {
+    try {
+      const buffer = fs.readFileSync(filePath);
+      return buffer.toString('base64');
+    } catch {
+      console.warn(`Шаблон не найден: ${filePath}`);
+      return '';
+    }
+  }
+
+  private escapeHtml(str: string | number): string {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 }

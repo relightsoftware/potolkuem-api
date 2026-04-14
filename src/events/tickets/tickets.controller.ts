@@ -15,4 +15,9 @@ export class TicketsController {
   public async create(@Body() dto: CreateTicketRequest) {
     return await this.ticketsService.create(dto);
   }
+
+  @Get('send')
+  public async sendTicket() {
+    return await this.ticketsService.sendTicket(null);
+  }
 }

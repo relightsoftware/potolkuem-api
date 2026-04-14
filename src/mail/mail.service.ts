@@ -18,26 +18,29 @@ export class MailService {
     });
   }
 
-  public async sendMail({
+  async sendMail({
     to,
     subject,
     html,
+    attachments,
   }: {
     to: string;
     subject: string;
     html: string;
+    attachments?: any[];
   }) {
     const options = {
       from: `Потолкуем <${this.configService.getOrThrow<string>('SMTP_USER')}>`,
       to,
       subject,
       html,
+      attachments,
     };
 
     try {
       await this.transporter.sendMail(options);
     } catch (error) {
-      console.log(error);
+      console.error('Ошибка отправки почты:', error);
       return;
     }
   }

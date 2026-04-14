@@ -3,6 +3,7 @@ import { TicketsService } from './tickets.service';
 import { TicketsController } from './tickets.controller';
 import { YookassaModule } from 'nestjs-yookassa';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MailModule } from 'src/mail/mail.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         apiKey: configService.getOrThrow<string>('YOOKASSA_SECRET_KEY'),
       }),
     }),
+    MailModule,
   ],
   controllers: [TicketsController],
   providers: [TicketsService],
