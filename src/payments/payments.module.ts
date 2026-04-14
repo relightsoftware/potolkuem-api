@@ -6,6 +6,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { CdekModule } from 'src/cdek/cdek.module';
 import { MailModule } from 'src/mail/mail.module';
+import { TicketsModule } from 'src/events/tickets/tickets.module';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { MailModule } from 'src/mail/mail.module';
     }),
     PrismaModule,
     CdekModule,
-    MailModule,
+    TicketsModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],
