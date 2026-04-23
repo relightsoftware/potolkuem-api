@@ -42,7 +42,7 @@ export class PaymentsService {
       },
       confirmation: {
         type: ConfirmationEnum.REDIRECT,
-        return_url: `${this.configService.getOrThrow<string>('CLIENT_URL')}`,
+        return_url: `${this.configService.getOrThrow<string>('CLIENT_URL')}/successful`,
       },
       metadata: {
         order_id: order.id,
