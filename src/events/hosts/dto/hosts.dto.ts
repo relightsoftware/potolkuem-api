@@ -8,6 +8,10 @@ export class CreateHostRequest {
   @IsNotEmpty()
   @IsString()
   name: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
 }
 
 export class UpdateHostRequest extends CreateHostRequest {}

@@ -218,7 +218,7 @@ model OrderDelivery {
 
   sum             Int                 @default(0)
   method          OrderDeliveryMethod
-  cityCode        Int
+  cityCode        BigInt
   pickupPointCode String?
   courierAddres   String?
 
@@ -231,6 +231,7 @@ model OrderDelivery {
 enum OrderDeliveryMethod {
   PICKUP_POINT
   COURIER
+  KIT
 }
 
 enum UserRole {
@@ -397,6 +398,7 @@ model Host {
 
   avatar String?
   name String
+  description String?
 
   events Event[]
 
