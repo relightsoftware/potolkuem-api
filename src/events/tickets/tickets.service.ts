@@ -226,26 +226,35 @@ export class TicketsService {
         font-weight: bold;
       }
 
+      .name-field {
+        color: #eaa764;
+        bottom: 71%;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 32px;
+      }
+
       .date-field {
-        left: 25%;
-        bottom: 23.75%;
+        left: 22%;
+        bottom: 21%;
       }
 
       .address-field {
-        left: 30%;
-        bottom: 16.5%;
+        left: 26%;
+        bottom: 14%;
         max-width: 25%;
+        font-size: 16px;
       }
 
       .code-field {
-        left: 30%;
-        bottom: 12.8%;
+        left: 26%;
+        bottom: 9%;
         font-weight: bold;
       }
 
       .time-field {
-        right: 24%;
-        bottom: 23.75%;
+        bottom: 21%;
+        left: 68.5%;
       }
     </style>
   </head>
@@ -253,6 +262,9 @@ export class TicketsService {
     <div class="ticket-wrapper">
       <!-- Шаблон билета как фон -->
       <img class="ticket-bg" src="data:image/png;base64,${templateBase64}" alt="ticket" />
+
+      <!-- Название -->
+      <div class="field name-field">${this.escapeHtml(ticket.event.game.product.name)}</div>
 
       <!-- ДАТА -->
       <div class="field date-field">${this.escapeHtml(format(ticket.event.startDate, 'dd.MM.yyyy'))}</div>
