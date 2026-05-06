@@ -37,11 +37,15 @@ export class EventsService {
             id: dto.gameId,
           },
         },
-        host: {
-          connect: {
-            id: dto.hostId,
-          },
-        },
+        ...(dto.hostId
+          ? {
+              host: {
+                connect: {
+                  id: dto.hostId,
+                },
+              },
+            }
+          : {}),
         location: {
           connect: {
             id: dto.locationId,

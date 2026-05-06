@@ -3,6 +3,7 @@ import {
   IsDateString,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
 } from 'class-validator';
 
@@ -27,9 +28,9 @@ export class CreateEventRequest {
   @IsString()
   gameId: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  hostId: string;
+  hostId?: string;
 
   @IsNotEmpty()
   @IsString()
