@@ -368,8 +368,8 @@ model Event {
 
   game EventGame @relation(fields: [gameId], references: [id])
   gameId String
-  host Host @relation(fields: [hostId], references: [id])
-  hostId String
+  host Host? @relation(fields: [hostId], references: [id])
+  hostId String?
   location Location @relation(fields: [locationId], references: [id])
   locationId String
 
