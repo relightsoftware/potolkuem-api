@@ -1,6 +1,6 @@
 // Скрипт для создания пользователей через Prisma
 import { PrismaClient } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
 
 dotenv.config();
@@ -75,23 +75,23 @@ async function main() {
     console.log('\n' + '='.repeat(60));
     console.log('Учетные данные для входа в админ-панель:');
     console.log('='.repeat(60));
-    
+
     console.log('\nАДМИНИСТРАТОР (полные права):');
     console.log('   Email:  admin@potolkuem.pro');
     console.log('   Пароль: admin123');
-    
+
     console.log('\nРЕДАКТОР (может публиковать, но не удалять):');
     console.log('   Email:  editor@potolkuem.pro');
     console.log('   Пароль: editor2025');
-
-
   } catch (error) {
     console.error('Ошибка при создании пользователей:', error);
     console.error('\nВозможные причины:');
     console.error('   1. Проверьте DATABASE_URL в .env файле');
     console.error('   2. Убедитесь что база данных доступна');
     console.error('   3. Проверьте настройки SSL/TLS');
-    console.error('   4. Попробуйте добавить ?sslmode=disable в DATABASE_URL\n');
+    console.error(
+      '   4. Попробуйте добавить ?sslmode=disable в DATABASE_URL\n',
+    );
     process.exit(1);
   } finally {
     await prisma.$disconnect();
@@ -100,4 +100,3 @@ async function main() {
 }
 
 main();
-

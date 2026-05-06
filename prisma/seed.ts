@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
 
 // Загружаем переменные окружения
@@ -73,4 +73,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

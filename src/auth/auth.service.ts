@@ -1,6 +1,10 @@
-import { Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
+import * as bcrypt from 'bcryptjs';
 import { AuthRepository } from './repositories/auth.repository';
 import { LoginDto } from './dto/login.dto';
 
@@ -32,13 +36,13 @@ export class AuthService {
     }
 
     // Создать JWT токен
-    const payload = { 
-      sub: user.id, 
-      email: user.email, 
+    const payload = {
+      sub: user.id,
+      email: user.email,
       role: user.role,
-      name: user.name
+      name: user.name,
     };
-    
+
     const token = this.jwtService.sign(payload);
 
     // Возвращаем данные админа без пароля
@@ -48,7 +52,7 @@ export class AuthService {
       admin: {
         ...adminData,
         createdAt: user.createdAt.toISOString(),
-        updatedAt: user.updatedAt.toISOString()
+        updatedAt: user.updatedAt.toISOString(),
       },
       token,
     };
