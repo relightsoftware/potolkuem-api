@@ -23,7 +23,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:reset": "prisma migrate reset",
     "prisma:seed": "ts-node prisma/seed.ts",
-    "email:dev": "email dev --dir ./src/mail/templates"
+    "email:dev": "email dev --dir ./src/mail/templates",
+    "postinstall": "npx puppeteer browsers install chrome"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.893.0",
