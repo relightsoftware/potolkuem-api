@@ -61,11 +61,13 @@ export class OrdersService {
     }
 
     const finalTotal = calculatedTotal - discount;
+    const deliveryTotal = Math.round((createOrderDto.delivery.sum || 0) * 100);
+    const expectedTotalAmount = finalTotal + deliveryTotal;
 
     // Проверяем что итоговая сумма совпадает
-    if (finalTotal + createOrderDto.delivery.sum * 100 !== createOrderDto.totalAmount) {
+    if (expectedTotalAmount !== createOrderDto.totalAmount) {
       throw new BadRequestException(
-        `Общая сумма заказа не соответствует расчетной. Ожидается: ${finalTotal}, получено: ${createOrderDto.totalAmount}`,
+        `Общая сумма заказа не соответствует расчетной. Ожидается: ${expectedTotalAmount}, получено: ${createOrderDto.totalAmount}`,
       );
     }
 
@@ -75,14 +77,14 @@ export class OrdersService {
       promoCodeId,
     );
 
-    const createdOrder = await this.findById(order.id)
+    const createdOrder = await this.findById(order.id);
 
     try {
       const payment = await this.paymentsService.create(createdOrder);
-      return {...createdOrder, payment};
+      return { ...createdOrder, payment };
     } catch (error) {
-      console.log(error)
-      throw new InternalServerErrorException('Ошибка при создании платежа')
+      console.log(error);
+      throw new InternalServerErrorException('Ошибка при создании платежа');
     }
   }
 

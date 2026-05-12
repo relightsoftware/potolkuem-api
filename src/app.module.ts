@@ -24,6 +24,7 @@ import { HostsModule } from './events/hosts/hosts.module';
 import { LocationsModule } from './events/locations/locations.module';
 import { TicketsModule } from './events/tickets/tickets.module';
 import { MailModule } from './mail/mail.module';
+import { KitModule } from './kit/kit.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { MailModule } from './mail/mail.module';
       },
     ]),
     MailModule,
+    KitModule,
   ],
   controllers: [AppController],
   providers: [AppService],

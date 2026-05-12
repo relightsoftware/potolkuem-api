@@ -3,6 +3,9 @@ import { PromoCodesRepository, PromoCodeFilters, PromoCodeStats } from './reposi
 import { CreatePromoCodeDto } from './dto/create-promo-code.dto';
 import { UpdatePromoCodeDto } from './dto/update-promo-code.dto';
 
+const WELCOME_PROMO_DISCOUNT = 10;
+const WELCOME_PROMO_MAX_USES = 1;
+
 @Injectable()
 export class PromoCodesService {
   constructor(private promoCodesRepository: PromoCodesRepository) {}
@@ -16,6 +19,24 @@ export class PromoCodesService {
     }
 
     return this.promoCodesRepository.create(createPromoCodeDto);
+  }
+
+  async createWelcomePromoCode() {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = this.generateWelcomePromoCode();
+      const codeExists = await this.promoCodesRepository.checkCodeExists(code);
+
+      if (!codeExists) {
+        return this.promoCodesRepository.create({
+          code,
+          discount: WELCOME_PROMO_DISCOUNT,
+          maxUses: WELCOME_PROMO_MAX_USES,
+          isActive: true,
+        });
+      }
+    }
+
+    throw new ConflictException('Не удалось сгенерировать уникальный промокод');
   }
 
   async findMany(
@@ -110,5 +131,15 @@ export class PromoCodesService {
   async getStats(): Promise<PromoCodeStats> {
     return this.promoCodesRepository.getStats();
   }
-}
 
+  private generateWelcomePromoCode(): string {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let suffix = '';
+
+    for (let i = 0; i < 8; i++) {
+      suffix += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+
+    return `WELCOME${suffix}`;
+  }
+}
