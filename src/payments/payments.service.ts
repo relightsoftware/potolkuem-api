@@ -11,6 +11,19 @@ import CIDR from 'ip-cidr';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CdekService } from 'src/cdek/cdek.service';
 import { TicketsService } from 'src/events/tickets/tickets.service';
+import { KitService } from 'src/kit/kit.service';
+
+type ReceiptItem = {
+  description: string;
+  quantity: number;
+  amount: {
+    value: number;
+    currency: CurrencyEnum;
+  };
+  vat_code: number;
+  payment_subject: string;
+  payment_mode: string;
+};
 
 @Injectable()
 export class PaymentsService {
@@ -21,6 +34,7 @@ export class PaymentsService {
     private readonly prismaService: PrismaService,
     private readonly yookassaSevice: YookassaService,
     private cdekService: CdekService,
+    private kitService: KitService,
     private ticketService: TicketsService,
   ) {
     this.ALLOWED_IPS = [
@@ -35,9 +49,11 @@ export class PaymentsService {
   }
 
   async create(order: OrderResponse) {
+    const receiptItems = this.buildReceiptItems(order);
+
     const paymentData: CreatePaymentRequest = {
       amount: {
-        value: order.totalAmount / 100,
+        value: this.formatRubles(order.totalAmount),
         currency: CurrencyEnum.RUB,
       },
       confirmation: {
@@ -53,37 +69,88 @@ export class PaymentsService {
           phone: order.customerPhone,
           email: order.customerEmail,
         },
-        // @ts-ignore
-        items: [
-          ...order.items.map((orderItem) => ({
-            description: orderItem.product.name,
-            quantity: orderItem.quantity,
-            amount: {
-              value: orderItem.price / 100,
-              currency: CurrencyEnum.RUB,
-            },
-            vat_code: 7,
-            payment_subject: 'commodity',
-            payment_mode: 'full_payment',
-          })),
-          {
-            description: 'Доставка',
-            quantity: 1,
-            amount: {
-              value: order.delivery.sum,
-              currency: CurrencyEnum.RUB,
-            },
-            vat_code: 7,
-            payment_subject: 'commodity',
-            payment_mode: 'full_payment',
-          },
-        ],
+        items: receiptItems,
       },
     };
 
     const payment = await this.yookassaSevice.payments.create(paymentData);
 
     return payment;
+  }
+
+  private buildReceiptItems(order: OrderResponse): ReceiptItem[] {
+    const productItems = this.buildDiscountedProductReceiptItems(order);
+    const deliverySum = Math.round((order.delivery?.sum || 0) * 100);
+
+    if (deliverySum <= 0) {
+      return productItems;
+    }
+
+    return [
+      ...productItems,
+      {
+        description: 'Доставка',
+        quantity: 1,
+        amount: {
+          value: this.formatRubles(deliverySum),
+          currency: CurrencyEnum.RUB,
+        },
+        vat_code: 7,
+        payment_subject: 'commodity',
+        payment_mode: 'full_payment',
+      },
+    ];
+  }
+
+  private buildDiscountedProductReceiptItems(order: OrderResponse): ReceiptItem[] {
+    const units = order.items.flatMap((orderItem) =>
+      Array.from({ length: orderItem.quantity }, () => ({
+        description: orderItem.product.name,
+        price: orderItem.price,
+      })),
+    );
+
+    const productsTotal = units.reduce((sum, unit) => sum + unit.price, 0);
+    const productPaymentTotal = Math.max(productsTotal - (order.discount || 0), 0);
+
+    if (productsTotal === 0 || productPaymentTotal === 0) {
+      return [];
+    }
+
+    let distributedTotal = 0;
+    const discountedUnits = units.map((unit) => {
+      const discountedPrice = Math.floor(
+        (unit.price * productPaymentTotal) / productsTotal,
+      );
+      distributedTotal += discountedPrice;
+
+      return {
+        description: unit.description,
+        price: discountedPrice,
+      };
+    });
+
+    let remainder = productPaymentTotal - distributedTotal;
+    for (let i = 0; i < discountedUnits.length && remainder > 0; i++) {
+      discountedUnits[i].price += 1;
+      remainder -= 1;
+    }
+
+    return discountedUnits.map((unit) => ({
+      description: unit.description,
+      quantity: 1,
+      amount: {
+        value: this.formatRubles(unit.price),
+        currency: CurrencyEnum.RUB,
+      },
+      vat_code: 7,
+      payment_subject: 'commodity',
+      payment_mode: 'full_payment',
+    }));
+  }
+
+  private formatRubles(kopecks: number): number {
+    return Number((kopecks / 100).toFixed(2));
   }
 
   async handleWebhook(dto: any, ip: string) {
@@ -105,16 +172,30 @@ export class PaymentsService {
         break;
       case 'payment.succeeded':
         if (orderId) {
-          await this.prismaService.order.update({
+          const order = await this.prismaService.order.update({
             where: {
               id: orderId,
             },
             data: {
               status: 'PROCESSING',
             },
+            include: {
+              items: {
+                include: {
+                  product: true,
+                },
+              },
+              delivery: true,
+            },
           });
 
-          await this.cdekService.create(orderId);
+          if (
+            order.delivery.method === 'COURIER' ||
+            order.delivery.method === 'PICKUP_POINT'
+          )
+            await this.cdekService.create(order);
+
+          if (order.delivery.method === 'KIT') await this.kitService.create();
         }
 
         if (ticketId) {

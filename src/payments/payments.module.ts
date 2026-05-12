@@ -7,6 +7,7 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 import { CdekModule } from 'src/cdek/cdek.module';
 import { MailModule } from 'src/mail/mail.module';
 import { TicketsModule } from 'src/events/tickets/tickets.module';
+import { KitModule } from 'src/kit/kit.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TicketsModule } from 'src/events/tickets/tickets.module';
     }),
     PrismaModule,
     CdekModule,
+    KitModule,
     TicketsModule,
   ],
   controllers: [PaymentsController],

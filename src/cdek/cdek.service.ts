@@ -53,7 +53,7 @@ export class CdekService {
       `${this.API_URL}/location/suggest/cities`,
       {
         headers: { Authorization: `Bearer ${token}` },
-        params: { name: name, country_code: 'RU' },
+        params: { name, country_code: 'RU' },
       },
     );
 
@@ -123,27 +123,13 @@ export class CdekService {
     return response.data;
   }
 
-  async create(orderId: string) {
-    const order = await this.prismaService.order.findUnique({
-      where: {
-        id: orderId,
-      },
-      include: {
-        items: {
-          include: {
-            product: true,
-          },
-        },
-        delivery: true,
-      },
-    });
-
+  async create(order: any) {
     const token = await this.getToken();
     const tariff = order.delivery.method === 'PICKUP_POINT' ? 136 : 137;
 
     const body: any = {
       tariff_code: tariff,
-      comment: `Заказ: ${orderId}`,
+      comment: `Заказ: ${order.id}`,
       shipment_point: 'MSK26',
       recipient: {
         name: order.customerName,
@@ -203,65 +189,8 @@ export class CdekService {
 
     body['packages'] = packages;
 
-    const response = await axios.post(`${this.API_URL}/orders`, body, {
+    await axios.post(`${this.API_URL}/orders`, body, {
       headers: { Authorization: `Bearer ${token}` },
     });
-
-    // const { uuid } = response.data.entity;
-
-    // this.poolCdekStatus(orderId, uuid);
-  }
-
-  // private async poolCdekStatus(orderId: string, uuid: string) {
-  //   const maxAttempts = 10;
-  //   let attempts = 0;
-
-  //   while (attempts < maxAttempts) {
-  //     try {
-  //       const orderData = await this.findByUuid(uuid);
-  //       const status = orderData.entity.statuses[0].code;
-
-  //       if (status === 'SUCCESSFUL') {
-  //         const trackNumber = orderData.entity.cdek_number;
-
-  //         await this.prismaService.order.update({
-  //           where: {
-  //             id: orderId,
-  //           },
-  //           data: {
-  //             delivery: {
-  //               update: {
-  //                 externalUUID: uuid,
-  //                 trackNumber: trackNumber,
-  //               },
-  //             },
-  //           },
-  //         });
-
-  //         console.log('Отправляем пиьмо на почту');
-  //         return;
-  //       }
-
-  //       if (status === 'INVALID') {
-  //         return;
-  //       }
-  //     } catch (error) {
-  //       return;
-  //     }
-
-  //     attempts++;
-
-  //     await new Promise((resolve) => setTimeout(resolve, 5000));
-  //   }
-  // }
-
-  private async findByUuid(uuid: string) {
-    const token = await this.getToken();
-
-    const response = await axios.get(`${this.API_URL}/orders/${uuid}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    return response.data;
   }
 }
