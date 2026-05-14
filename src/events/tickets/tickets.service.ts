@@ -38,6 +38,14 @@ export class TicketsService {
   }
 
   public async create(dto: CreateTicketRequest) {
+    console.log('[ticket:create] started');
+    console.log('[ticket:create] dto:', {
+      eventId: dto.eventId,
+      name: dto.name,
+      email: dto.email,
+      phone: dto.phone,
+    });
+
     const event = await this.prismaService.event.findUnique({
       where: {
         id: dto.eventId,
@@ -52,13 +60,24 @@ export class TicketsService {
       },
     });
 
-    if (!event || (event.maxTickets !== null && event.tickets.length >= event.maxTickets))
-      throw new ConflictException('Билеты закончились');
+    console.log('[ticket:create] event found:', Boolean(event));
 
-    if (event.price === null)
+    if (
+      !event ||
+      (event.maxTickets !== null && event.tickets.length >= event.maxTickets)
+    ) {
+      console.warn('[ticket:create] tickets are over or event not found');
+      throw new ConflictException('Билеты закончились');
+    }
+
+    if (event.price === null) {
+      console.warn('[ticket:create] event price is null');
       throw new BadRequestException('Событие доступно по билету на выставку');
+    }
 
     const code = Math.floor(100000 + Math.random() * 900000);
+
+    console.log('[ticket:create] generated code:', code);
 
     const ticket = await this.prismaService.ticket.create({
       data: {
@@ -73,6 +92,8 @@ export class TicketsService {
         },
       },
     });
+
+    console.log('[ticket:create] ticket created:', ticket.id);
 
     const paymentData: CreatePaymentRequest = {
       amount: {
@@ -109,7 +130,11 @@ export class TicketsService {
       },
     };
 
+    console.log('[ticket:create] creating payment');
+
     const payment = await this.yookassaSevice.payments.create(paymentData);
+
+    console.log('[ticket:create] payment created:', payment.id);
 
     return {
       // @ts-ignore
@@ -118,46 +143,162 @@ export class TicketsService {
   }
 
   public async delete(id: string) {
+    console.log('[ticket:delete] started:', id);
+
     const ticket = await this.prismaService.ticket.findUnique({
       where: {
         id,
       },
     });
 
-    if (!ticket) throw new NotFoundException('Билет не найден');
+    console.log('[ticket:delete] ticket found:', Boolean(ticket));
 
-    return await this.prismaService.ticket.delete({
+    if (!ticket) {
+      throw new NotFoundException('Билет не найден');
+    }
+
+    const deletedTicket = await this.prismaService.ticket.delete({
       where: {
         id,
       },
     });
+
+    console.log('[ticket:delete] deleted:', deletedTicket.id);
+
+    return deletedTicket;
   }
 
   public async sendTicket(ticket: any) {
-    const html = this.buildTicketHtml(ticket);
-    const browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-      ],
-    });
+    console.log('[ticket:send] started');
+    console.log('[ticket:send] raw ticket exists:', Boolean(ticket));
+    console.log('[ticket:send] ticket id:', ticket?.id);
+    console.log('[ticket:send] ticket email:', ticket?.email);
+    console.log('[ticket:send] ticket code:', ticket?.code);
+    console.log('[ticket:send] event exists:', Boolean(ticket?.event));
+    console.log('[ticket:send] event startDate:', ticket?.event?.startDate);
+    console.log('[ticket:send] game exists:', Boolean(ticket?.event?.game));
+    console.log(
+      '[ticket:send] product exists:',
+      Boolean(ticket?.event?.game?.product),
+    );
+    console.log(
+      '[ticket:send] product name:',
+      ticket?.event?.game?.product?.name,
+    );
+    console.log(
+      '[ticket:send] location exists:',
+      Boolean(ticket?.event?.location),
+    );
+    console.log(
+      '[ticket:send] location address:',
+      ticket?.event?.location?.address,
+    );
+
+    if (!ticket) {
+      throw new BadRequestException('Билет не передан в sendTicket');
+    }
+
+    if (!ticket.email) {
+      throw new BadRequestException('У билета не указана почта');
+    }
+
+    if (!ticket.code) {
+      throw new BadRequestException('У билета не указан код');
+    }
+
+    if (!ticket.event) {
+      throw new BadRequestException('Билет загружен без event');
+    }
+
+    if (!ticket.event.startDate) {
+      throw new BadRequestException('У события не указана дата');
+    }
+
+    if (!ticket.event.game?.product) {
+      throw new BadRequestException('Билет загружен без event.game.product');
+    }
+
+    if (!ticket.event.location) {
+      throw new BadRequestException('Билет загружен без event.location');
+    }
+
+    let browser: puppeteer.Browser | null = null;
 
     try {
+      console.log('[ticket:send] building html');
+
+      const html = this.buildTicketHtml(ticket);
+
+      console.log('[ticket:send] html built');
+      console.log('[ticket:send] html length:', html.length);
+
+      try {
+        console.log(
+          '[ticket:send] puppeteer executablePath:',
+          puppeteer.executablePath(),
+        );
+      } catch (error) {
+        console.warn(
+          '[ticket:send] cannot get puppeteer executablePath:',
+          error,
+        );
+      }
+
+      console.log('[ticket:send] launching browser');
+
+      browser = await puppeteer.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--disable-software-rasterizer',
+        ],
+      });
+
+      console.log('[ticket:send] browser launched');
+
       const page = await browser.newPage();
+
+      console.log('[ticket:send] page created');
+
       await page.setViewport({
         width: 600,
         height: 1200,
         deviceScaleFactor: 2,
       });
-      await page.setContent(html, { waitUntil: 'domcontentloaded' });
+
+      console.log('[ticket:send] viewport set');
+
+      await page.setContent(html, {
+        waitUntil: 'networkidle0',
+      });
+
+      console.log('[ticket:send] page content set');
 
       const screenshotBuffer = await page.screenshot({
         type: 'png',
         fullPage: false,
-        clip: { x: 0, y: 0, width: 600, height: 1200 },
+        clip: {
+          x: 0,
+          y: 0,
+          width: 600,
+          height: 1200,
+        },
       });
+
+      console.log('[ticket:send] screenshot created');
+      console.log(
+        '[ticket:send] screenshot buffer size:',
+        screenshotBuffer.length,
+      );
+
+      if (!screenshotBuffer || screenshotBuffer.length === 0) {
+        throw new Error('Puppeteer создал пустой screenshotBuffer');
+      }
+
+      console.log('[ticket:send] sending mail to:', ticket.email);
 
       await this.mailService.sendMail({
         to: ticket.email,
@@ -172,23 +313,117 @@ export class TicketsService {
         ],
       });
 
+      console.log('[ticket:send] mail sent successfully');
+
       return { ok: true };
     } catch (error) {
-      console.log(error);
+      console.error('[ticket:send] error:', error);
+
+      throw error;
     } finally {
-      await browser.close();
+      if (browser) {
+        console.log('[ticket:send] closing browser');
+
+        await browser.close();
+
+        console.log('[ticket:send] browser closed');
+      }
+    }
+  }
+
+  public async sendTicketById(ticketId: string) {
+    console.log('[ticket:sendById] started:', ticketId);
+
+    const ticket = await this.prismaService.ticket.findUnique({
+      where: {
+        id: ticketId,
+      },
+      include: {
+        event: {
+          include: {
+            game: {
+              include: {
+                product: true,
+              },
+            },
+            location: true,
+          },
+        },
+      },
+    });
+
+    console.log('[ticket:sendById] ticket found:', Boolean(ticket));
+
+    if (!ticket) {
+      throw new NotFoundException('Билет не найден');
+    }
+
+    return await this.sendTicket(ticket);
+  }
+
+  public async testMail(email: string) {
+    console.log('[ticket:testMail] started');
+    console.log('[ticket:testMail] email:', email);
+
+    if (!email) {
+      throw new BadRequestException('Email не передан');
+    }
+
+    try {
+      await this.mailService.sendMail({
+        to: email,
+        subject: 'Тестовое письмо',
+        html: '<b>Проверка отправки письма</b>',
+      });
+
+      console.log('[ticket:testMail] mail sent successfully');
+
+      return { ok: true };
+    } catch (error) {
+      console.error('[ticket:testMail] error:', error);
+
+      throw error;
     }
   }
 
   private buildTicketHtml(ticket: any): string {
+    console.log('[ticket:html] started');
+
     const templateImagePath = path.resolve(
-      __dirname,
-      '../../../assets/ticket.png',
+      process.cwd(),
+      'assets',
+      'ticket.png',
     );
+
+    console.log('[ticket:html] process.cwd():', process.cwd());
+    console.log('[ticket:html] template path:', templateImagePath);
+    console.log(
+      '[ticket:html] template exists:',
+      fs.existsSync(templateImagePath),
+    );
+
     const templateBase64 = this.imageToBase64(templateImagePath);
 
+    console.log('[ticket:html] template base64 length:', templateBase64.length);
+
+    if (!templateBase64) {
+      throw new Error(
+        `Шаблон билета не найден или пустой: ${templateImagePath}`,
+      );
+    }
+
+    const productName = ticket.event.game.product.name;
+    const startDate = new Date(ticket.event.startDate);
+    const address = ticket.event.location.address;
+    const code = ticket.code;
+
+    console.log('[ticket:html] productName:', productName);
+    console.log('[ticket:html] startDate:', startDate);
+    console.log('[ticket:html] address:', address);
+    console.log('[ticket:html] code:', code);
+
     return `
-    <!doctype html>
+<!doctype html>
 <html>
   <head>
     <meta charset="UTF-8" />
@@ -199,9 +434,14 @@ export class TicketsService {
         box-sizing: border-box;
       }
 
+      html,
       body {
         width: 600px;
-        font-family: "Arial", sans-serif;
+        height: 1200px;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
         background: #203553;
         overflow: hidden;
       }
@@ -210,7 +450,6 @@ export class TicketsService {
         position: relative;
         width: 600px;
         height: 1200px;
-        position: relative;
       }
 
       .ticket-bg {
@@ -240,6 +479,8 @@ export class TicketsService {
         left: 50%;
         transform: translateX(-50%);
         font-size: 32px;
+        text-align: center;
+        white-space: nowrap;
       }
 
       .date-field {
@@ -268,23 +509,31 @@ export class TicketsService {
   </head>
   <body>
     <div class="ticket-wrapper">
-      <!-- Шаблон билета как фон -->
-      <img class="ticket-bg" src="data:image/png;base64,${templateBase64}" alt="ticket" />
+      <img
+        class="ticket-bg"
+        src="data:image/png;base64,${templateBase64}"
+        alt="ticket"
+      />
 
-      <!-- Название -->
-      <div class="field name-field">${this.escapeHtml(ticket.event.game.product.name)}</div>
+      <div class="field name-field">
+        ${this.escapeHtml(productName)}
+      </div>
 
-      <!-- ДАТА -->
-      <div class="field date-field">${this.escapeHtml(format(ticket.event.startDate, 'dd.MM.yyyy'))}</div>
+      <div class="field date-field">
+        ${this.escapeHtml(format(startDate, 'dd.MM.yyyy'))}
+      </div>
 
-      <!-- ВРЕМЯ -->
-      <div class="field time-field">${this.escapeHtml(format(ticket.event.startDate, 'HH:mm'))}</div>
+      <div class="field time-field">
+        ${this.escapeHtml(format(startDate, 'HH:mm'))}
+      </div>
 
-      <!-- МЕСТО -->
-      <div class="field address-field">${this.escapeHtml(ticket.event.location.address)}</div>
+      <div class="field address-field">
+        ${this.escapeHtml(address)}
+      </div>
 
-      <!-- НОМЕР -->
-      <div class="field code-field">${this.escapeHtml(ticket.code)}</div>
+      <div class="field code-field">
+        ${this.escapeHtml(code)}
+      </div>
     </div>
   </body>
 </html>
@@ -292,11 +541,18 @@ export class TicketsService {
   }
 
   private imageToBase64(filePath: string): string {
+    console.log('[ticket:imageToBase64] reading:', filePath);
+
     try {
       const buffer = fs.readFileSync(filePath);
+
+      console.log('[ticket:imageToBase64] file read success');
+      console.log('[ticket:imageToBase64] file size:', buffer.length);
+
       return buffer.toString('base64');
-    } catch {
-      console.warn(`Шаблон не найден: ${filePath}`);
+    } catch (error) {
+      console.error('[ticket:imageToBase64] read error:', error);
+
       return '';
     }
   }
