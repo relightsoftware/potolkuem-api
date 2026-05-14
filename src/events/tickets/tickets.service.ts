@@ -391,6 +391,7 @@ export class TicketsService {
 
     const templateImagePath = path.resolve(
       process.cwd(),
+      'dist',
       'assets',
       'ticket.png',
     );
