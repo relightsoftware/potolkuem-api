@@ -272,7 +272,8 @@ export class TicketsService {
       console.log('[ticket:send] viewport set');
 
       await page.setContent(html, {
-        waitUntil: 'networkidle0',
+        waitUntil: 'domcontentloaded',
+        timeout: 0,
       });
 
       console.log('[ticket:send] page content set');
