@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -51,8 +52,11 @@ export class TicketsService {
       },
     });
 
-    if (!event || event.tickets.length >= event.maxTickets)
+    if (!event || (event.maxTickets !== null && event.tickets.length >= event.maxTickets))
       throw new ConflictException('Билеты закончились');
+
+    if (event.price === null)
+      throw new BadRequestException('Событие доступно по билету на выставку');
 
     const code = Math.floor(100000 + Math.random() * 900000);
 
