@@ -267,6 +267,7 @@ enum PageType {
   GASTRONOMIYA_PRAVILA
   JIVOPIS_PRAVILA
   MUSIC_PRAVILA
+  FORM
 }
 
 enum BlogStatus {
