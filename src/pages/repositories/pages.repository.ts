@@ -264,6 +264,12 @@ export class PagesRepository {
         pageType: 'MUSIC_PRAVILA',
         title: 'Музыка - Правила',
       },
+      {
+        name: 'Анкета для стойки',
+        path: '/form',
+        pageType: 'FORM',
+        title: 'Анкета',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
