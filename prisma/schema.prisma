@@ -359,9 +359,9 @@ model Event {
   startDate DateTime
   endDate DateTime
 
-  price Int
+  price Int?
 
-  maxTickets Int
+  maxTickets Int?
 
   tickets Ticket[]
 

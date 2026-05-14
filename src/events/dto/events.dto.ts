@@ -1,5 +1,4 @@
 import {
-  IsDate,
   IsDateString,
   IsInt,
   IsNotEmpty,
@@ -16,13 +15,13 @@ export class CreateEventRequest {
   @IsDateString()
   endDate: Date;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsInt()
-  price: number;
+  price?: number | null;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsInt()
-  maxTickets: number;
+  maxTickets?: number | null;
 
   @IsNotEmpty()
   @IsString()
