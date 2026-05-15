@@ -270,6 +270,12 @@ export class PagesRepository {
         pageType: 'FORM',
         title: 'Анкета',
       },
+      {
+        name: 'Анкета для ведущих',
+        path: '/hosts-form',
+        pageType: 'HOSTS_FORM',
+        title: 'Анкета для ведущих',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
