@@ -276,6 +276,12 @@ export class PagesRepository {
         pageType: 'HOSTS_FORM',
         title: 'Анкета для ведущих',
       },
+      {
+        name: 'Карта',
+        path: '/map',
+        pageType: 'MAP',
+        title: 'Карта знакомства с “Потолкуем?”',
+      },
     ];
 
     // Проверяем какие страницы уже существуют

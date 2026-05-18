@@ -269,6 +269,7 @@ enum PageType {
   MUSIC_PRAVILA
   FORM
   HOSTS_FORM
+  MAP
 }
 
 enum BlogStatus {
