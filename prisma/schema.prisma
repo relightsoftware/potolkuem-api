@@ -270,6 +270,7 @@ enum PageType {
   FORM
   HOSTS_FORM
   MAP
+  KIOSK
 }
 
 enum BlogStatus {
