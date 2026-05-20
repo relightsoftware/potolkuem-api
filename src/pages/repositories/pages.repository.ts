@@ -282,6 +282,12 @@ export class PagesRepository {
         pageType: 'MAP',
         title: 'Карта знакомства с “Потолкуем?”',
       },
+      {
+        name: 'Интерактивный киоск',
+        path: '/kiosk',
+        pageType: 'KIOSK',
+        title: 'Интерактивный киоск',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
