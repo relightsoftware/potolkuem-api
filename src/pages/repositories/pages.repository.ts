@@ -288,6 +288,12 @@ export class PagesRepository {
         pageType: 'KIOSK',
         title: 'Интерактивный киоск',
       },
+      {
+        name: 'Бизнес-ателье',
+        path: '/studio',
+        pageType: 'STUDIO',
+        title: 'Бизнес-ателье',
+      },
     ];
 
     // Проверяем какие страницы уже существуют

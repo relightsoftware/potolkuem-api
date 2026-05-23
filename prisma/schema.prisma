@@ -271,6 +271,7 @@ enum PageType {
   HOSTS_FORM
   MAP
   KIOSK
+  STUDIO
 }
 
 enum BlogStatus {
