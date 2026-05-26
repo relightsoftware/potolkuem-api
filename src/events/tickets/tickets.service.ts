@@ -16,8 +16,28 @@ import { ConfigService } from '@nestjs/config';
 import { MailService } from 'src/mail/mail.service';
 import * as path from 'path';
 import * as fs from 'fs';
-import * as puppeteer from 'puppeteer';
+import * as puppeteer from 'puppeteer-core';
 import { format } from 'date-fns';
+
+const chromium =
+  require('@sparticuz/chromium') as typeof import('@sparticuz/chromium').default;
+
+const localChromiumPaths = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+];
+
+const chromiumArgs = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--disable-gpu',
+  '--disable-software-rasterizer',
+];
 
 @Injectable()
 export class TicketsService {
@@ -263,29 +283,25 @@ export class TicketsService {
       console.log('[ticket:send] html built');
       console.log('[ticket:send] html length:', html.length);
 
-      try {
-        console.log(
-          '[ticket:send] puppeteer executablePath:',
-          puppeteer.executablePath(),
-        );
-      } catch (error) {
-        console.warn(
-          '[ticket:send] cannot get puppeteer executablePath:',
-          error,
-        );
-      }
+      const executablePath = await this.getChromiumExecutablePath();
+
+      console.log('[ticket:send] chromium executablePath:', executablePath);
 
       console.log('[ticket:send] launching browser');
 
+      const headless = process.platform === 'linux' ? 'shell' : true;
+      const args =
+        process.platform === 'linux'
+          ? puppeteer.defaultArgs({
+              headless,
+              args: [...chromium.args, ...chromiumArgs],
+            })
+          : chromiumArgs;
+
       browser = await puppeteer.launch({
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-          '--disable-software-rasterizer',
-        ],
+        executablePath,
+        headless,
+        args,
       });
 
       console.log('[ticket:send] browser launched');
@@ -361,6 +377,22 @@ export class TicketsService {
         console.log('[ticket:send] browser closed');
       }
     }
+  }
+
+  private async getChromiumExecutablePath() {
+    if (process.platform === 'linux') {
+      return await chromium.executablePath();
+    }
+
+    const localChromiumPath = localChromiumPaths.find((browserPath) =>
+      fs.existsSync(browserPath),
+    );
+
+    if (localChromiumPath) {
+      return localChromiumPath;
+    }
+
+    return await chromium.executablePath();
   }
 
   public async sendTicketById(ticketId: string) {
