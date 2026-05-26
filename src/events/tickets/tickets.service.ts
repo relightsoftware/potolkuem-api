@@ -95,6 +95,37 @@ export class TicketsService {
 
     console.log('[ticket:create] ticket created:', ticket.id);
 
+    if (event.price === 0) {
+      console.log('[ticket:create] free ticket flow');
+
+      const successTicket = await this.prismaService.ticket.update({
+        where: {
+          id: ticket.id,
+        },
+        data: {
+          status: 'SUCCESS',
+        },
+        include: {
+          event: {
+            include: {
+              game: {
+                include: {
+                  product: true,
+                },
+              },
+              location: true,
+            },
+          },
+        },
+      });
+
+      await this.sendTicket(successTicket);
+
+      return {
+        ticketSent: true,
+      };
+    }
+
     const paymentData: CreatePaymentRequest = {
       amount: {
         value: event.price,
