@@ -294,6 +294,18 @@ export class PagesRepository {
         pageType: 'STUDIO',
         title: 'Бизнес-ателье',
       },
+      {
+        name: 'Ментальный инжиниринг',
+        path: '/mental',
+        pageType: 'MENTAL',
+        title: 'Ментальный инжиниринг',
+      },
+      {
+        name: 'Все игры Вселенной «Потолкуем?»',
+        path: '/games',
+        pageType: 'GAMES',
+        title: 'Все игры Вселенной «Потолкуем?»',
+      },
     ];
 
     // Проверяем какие страницы уже существуют

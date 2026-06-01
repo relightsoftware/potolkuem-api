@@ -272,6 +272,8 @@ enum PageType {
   MAP
   KIOSK
   STUDIO
+  MENTAL
+  GAMES
 }
 
 enum BlogStatus {
