@@ -1,36 +1,62 @@
-import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
-import { BlogPostsRepository, BlogPostFilters } from './repositories/blog-posts.repository';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
+import {
+  BlogPostsRepository,
+  BlogPostFilters,
+} from './repositories/blog-posts.repository';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
-import { UpdateBlogPostDto, PublishBlogPostDto, ChangeBlogStatusDto } from './dto/update-blog-post.dto';
-import { BlogPostResponse, BlogStatsResponse } from './responses/blog-post.response';
+import {
+  UpdateBlogPostDto,
+  PublishBlogPostDto,
+  ChangeBlogStatusDto,
+} from './dto/update-blog-post.dto';
+import {
+  BlogPostResponse,
+  BlogStatsResponse,
+} from './responses/blog-post.response';
 
 @Injectable()
 export class BlogService {
   constructor(private readonly blogPostsRepository: BlogPostsRepository) {}
 
-  async create(createBlogPostDto: CreateBlogPostDto, authorId: string): Promise<BlogPostResponse> {
+  async create(
+    createBlogPostDto: CreateBlogPostDto,
+    authorId: string,
+  ): Promise<BlogPostResponse> {
     // Проверяем уникальность slug
     if (createBlogPostDto.slug) {
-      const existingPost = await this.blogPostsRepository.findBySlug(createBlogPostDto.slug);
+      const existingPost = await this.blogPostsRepository.findBySlug(
+        createBlogPostDto.slug,
+      );
       if (existingPost) {
         throw new ConflictException('Статья с таким URL уже существует');
       }
     }
 
-    const blogPost = await this.blogPostsRepository.create(createBlogPostDto, authorId);
+    const blogPost = await this.blogPostsRepository.create(
+      createBlogPostDto,
+      authorId,
+    );
     return this.mapToResponse(blogPost);
   }
 
   async findAll(filters: BlogPostFilters) {
     const result = await this.blogPostsRepository.findAll(filters);
-    
+
     return {
-      data: result.blogPosts.map(post => this.mapToResponse(post)),
+      data: result.blogPosts.map((post) => this.mapToResponse(post)),
       pagination: result.pagination,
     };
   }
 
-  async findById(id: string, requirePublished: boolean = false): Promise<BlogPostResponse> {
+  async findById(
+    id: string,
+    requirePublished: boolean = false,
+  ): Promise<BlogPostResponse> {
     const blogPost = await this.blogPostsRepository.findById(id);
     if (!blogPost) {
       throw new NotFoundException('Статья блога не найдена');
@@ -43,7 +69,10 @@ export class BlogService {
     return this.mapToResponse(blogPost);
   }
 
-  async findBySlug(slug: string, incrementViews: boolean = false): Promise<BlogPostResponse> {
+  async findBySlug(
+    slug: string,
+    incrementViews: boolean = false,
+  ): Promise<BlogPostResponse> {
     const blogPost = await this.blogPostsRepository.findBySlug(slug);
     if (!blogPost) {
       throw new NotFoundException('Статья блога не найдена');
@@ -62,7 +91,12 @@ export class BlogService {
     return this.mapToResponse(blogPost);
   }
 
-  async update(id: string, updateBlogPostDto: UpdateBlogPostDto, userId: string, userRole: string): Promise<BlogPostResponse> {
+  async update(
+    id: string,
+    updateBlogPostDto: UpdateBlogPostDto,
+    userId: string,
+    userRole: string,
+  ): Promise<BlogPostResponse> {
     const existingPost = await this.blogPostsRepository.findById(id);
     if (!existingPost) {
       throw new NotFoundException('Статья блога не найдена');
@@ -71,41 +105,68 @@ export class BlogService {
     // Проверка прав доступа - админ и редактор могут редактировать любые статьи
     const isAdminOrEditor = userRole === 'ADMIN' || userRole === 'EDITOR';
     if (!isAdminOrEditor && existingPost.authorId !== userId) {
-      throw new ForbiddenException('Недостаточно прав для редактирования статьи');
+      throw new ForbiddenException(
+        'Недостаточно прав для редактирования статьи',
+      );
     }
 
-    if (updateBlogPostDto.slug && updateBlogPostDto.slug !== existingPost.slug) {
-      const postWithSameSlug = await this.blogPostsRepository.findBySlug(updateBlogPostDto.slug);
+    if (
+      updateBlogPostDto.slug &&
+      updateBlogPostDto.slug !== existingPost.slug
+    ) {
+      const postWithSameSlug = await this.blogPostsRepository.findBySlug(
+        updateBlogPostDto.slug,
+      );
       if (postWithSameSlug) {
         throw new ConflictException('Статья с таким URL уже существует');
       }
     }
 
-    const updatedPost = await this.blogPostsRepository.update(id, updateBlogPostDto);
+    const updatedPost = await this.blogPostsRepository.update(
+      id,
+      updateBlogPostDto,
+    );
     return this.mapToResponse(updatedPost);
   }
 
-  async changeStatus(id: string, changeStatusDto: ChangeBlogStatusDto): Promise<BlogPostResponse> {
+  async changeStatus(
+    id: string,
+    changeStatusDto: ChangeBlogStatusDto,
+  ): Promise<BlogPostResponse> {
     const existingPost = await this.blogPostsRepository.findById(id);
     if (!existingPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
 
-    const publishedAt = changeStatusDto.status === 'PUBLISHED' ? new Date() : undefined;
-    const updatedPost = await this.blogPostsRepository.changeStatus(id, changeStatusDto.status, publishedAt);
-    
+    const publishedAt =
+      changeStatusDto.status === 'PUBLISHED' ? new Date() : undefined;
+    const updatedPost = await this.blogPostsRepository.changeStatus(
+      id,
+      changeStatusDto.status,
+      publishedAt,
+    );
+
     return this.mapToResponse(updatedPost);
   }
 
-  async publish(id: string, publishDto: PublishBlogPostDto = {}): Promise<BlogPostResponse> {
+  async publish(
+    id: string,
+    publishDto: PublishBlogPostDto = {},
+  ): Promise<BlogPostResponse> {
     const existingPost = await this.blogPostsRepository.findById(id);
     if (!existingPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
 
-    const publishedAt = publishDto.publishedAt ? new Date(publishDto.publishedAt) : new Date();
-    const updatedPost = await this.blogPostsRepository.changeStatus(id, 'PUBLISHED', publishedAt);
-    
+    const publishedAt = publishDto.publishedAt
+      ? new Date(publishDto.publishedAt)
+      : new Date();
+    const updatedPost = await this.blogPostsRepository.changeStatus(
+      id,
+      'PUBLISHED',
+      publishedAt,
+    );
+
     return this.mapToResponse(updatedPost);
   }
 
@@ -115,7 +176,10 @@ export class BlogService {
       throw new NotFoundException('Статья блога не найдена');
     }
 
-    const updatedPost = await this.blogPostsRepository.changeStatus(id, 'DRAFT');
+    const updatedPost = await this.blogPostsRepository.changeStatus(
+      id,
+      'DRAFT',
+    );
     return this.mapToResponse(updatedPost);
   }
 
@@ -155,6 +219,17 @@ export class BlogService {
       excerpt: blogPost.excerpt,
       content: blogPost.content,
       sections: blogPost.sections || [],
+      postType: blogPost.postType || 'LEGACY',
+      desktopLayout: blogPost.desktopLayout || {
+        width: 1200,
+        height: 1800,
+        blocks: [],
+      },
+      mobileLayout: blogPost.mobileLayout || {
+        width: 390,
+        height: 1200,
+        blocks: [],
+      },
       metaTitle: blogPost.metaTitle,
       metaDescription: blogPost.metaDescription,
       seoKeywords: blogPost.seoKeywords,
@@ -167,7 +242,7 @@ export class BlogService {
       views: blogPost.views,
       likes: blogPost.likes,
       readTime: blogPost.readTime,
-      socialLinks: blogPost.socialLinks as any || {},
+      socialLinks: (blogPost.socialLinks as any) || {},
       author: {
         id: blogPost.author.id,
         name: blogPost.author.name,

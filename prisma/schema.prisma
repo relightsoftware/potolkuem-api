@@ -100,6 +100,9 @@ model BlogPost {
   excerpt         String?
   content         String?
   sections        Json       @default("[]")
+  postType        BlogPostType @default(LEGACY) @map("post_type")
+  desktopLayout   Json         @default("{\"width\":1200,\"height\":1800,\"blocks\":[]}") @map("desktop_layout")
+  mobileLayout    Json         @default("{\"width\":390,\"height\":1200,\"blocks\":[]}") @map("mobile_layout")
   metaTitle       String?    @map("meta_title")
   metaDescription String?    @map("meta_description")
   seoKeywords     String?    @map("seo_keywords")
@@ -281,6 +284,11 @@ enum BlogStatus {
   PUBLISHED
   ARCHIVED
   MODERATION
+}
+
+enum BlogPostType {
+  LEGACY
+  BUILDER
 }
 
 enum OrderStatus {

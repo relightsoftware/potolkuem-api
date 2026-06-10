@@ -13,7 +13,10 @@ export class BlogSectionResponse {
   @ApiProperty({ description: 'URL изображения для секции', required: false })
   imageUrl?: string;
 
-  @ApiProperty({ description: 'Alt-текст для изображения секции', required: false })
+  @ApiProperty({
+    description: 'Alt-текст для изображения секции',
+    required: false,
+  })
   imageAlt?: string;
 
   @ApiProperty({ description: 'Порядок секции в статье' })
@@ -47,8 +50,29 @@ export class BlogPostResponse {
   @ApiProperty({ description: 'Основное содержимое статьи' })
   content: string;
 
-  @ApiProperty({ description: 'Секции статьи с заголовками', type: [BlogSectionResponse] })
+  @ApiProperty({
+    description: 'Секции статьи с заголовками',
+    type: [BlogSectionResponse],
+  })
   sections: BlogSectionResponse[];
+
+  @ApiProperty({
+    description: 'Тип редактора статьи',
+    enum: ['LEGACY', 'BUILDER'],
+  })
+  postType: string;
+
+  @ApiProperty({
+    description: 'Desktop-макет нового блочного редактора',
+    example: { width: 1200, height: 1800, blocks: [] },
+  })
+  desktopLayout: Record<string, any>;
+
+  @ApiProperty({
+    description: 'Mobile-макет нового блочного редактора',
+    example: { width: 390, height: 1200, blocks: [] },
+  })
+  mobileLayout: Record<string, any>;
 
   @ApiProperty({ description: 'SEO заголовок', required: false })
   metaTitle?: string;
@@ -62,7 +86,10 @@ export class BlogPostResponse {
   @ApiProperty({ description: 'Alt-теги изображений' })
   altTags: Record<string, string>;
 
-  @ApiProperty({ description: 'Статус публикации', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED', 'MODERATION'] })
+  @ApiProperty({
+    description: 'Статус публикации',
+    enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED', 'MODERATION'],
+  })
   status: string;
 
   @ApiProperty({ description: 'Опубликована ли статья' })
@@ -93,8 +120,8 @@ export class BlogPostResponse {
       telegram: 'https://t.me/potolkuem',
       vk: 'https://vk.com/potolkuem',
       youtube: 'https://youtube.com/@potolkuem',
-      instagram: 'https://instagram.com/potolkuem'
-    }
+      instagram: 'https://instagram.com/potolkuem',
+    },
   })
   socialLinks?: {
     telegram?: string;
@@ -103,7 +130,10 @@ export class BlogPostResponse {
     instagram?: string;
   };
 
-  @ApiProperty({ description: 'Информация об авторе', type: BlogAuthorResponse })
+  @ApiProperty({
+    description: 'Информация об авторе',
+    type: BlogAuthorResponse,
+  })
   author: BlogAuthorResponse;
 
   @ApiProperty({ description: 'Дата создания' })
@@ -117,14 +147,14 @@ export class PaginatedBlogPostsResponse {
   @ApiProperty({ description: 'Массив статей блога', type: [BlogPostResponse] })
   data: BlogPostResponse[];
 
-  @ApiProperty({ 
+  @ApiProperty({
     description: 'Информация о пагинации',
     example: {
       page: 1,
       limit: 10,
       total: 25,
-      totalPages: 3
-    }
+      totalPages: 3,
+    },
   })
   pagination: {
     page: number;

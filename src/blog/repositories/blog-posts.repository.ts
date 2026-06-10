@@ -23,13 +23,24 @@ export class BlogPostsRepository {
   async create(data: CreateBlogPostDto, authorId: string) {
     // Генерируем slug если не указан
     const slug = data.slug || this.generateSlug(data.title);
-    
+
     const blogPostData: Prisma.BlogPostCreateInput = {
       title: data.title,
       slug,
       excerpt: data.excerpt,
       content: data.content,
       sections: (data.sections || []) as unknown as Prisma.InputJsonValue,
+      postType: data.postType || 'LEGACY',
+      desktopLayout: (data.desktopLayout || {
+        width: 1200,
+        height: 1800,
+        blocks: [],
+      }) as Prisma.InputJsonValue,
+      mobileLayout: (data.mobileLayout || {
+        width: 390,
+        height: 1200,
+        blocks: [],
+      }) as Prisma.InputJsonValue,
       metaTitle: data.metaTitle,
       metaDescription: data.metaDescription,
       seoKeywords: data.seoKeywords,
@@ -39,11 +50,13 @@ export class BlogPostsRepository {
       publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
       coverImage: data.coverImage,
       images: data.images || [],
-      readTime: data.readTime || (data.content ? this.calculateReadTime(data.content) : 0),
+      readTime:
+        data.readTime ||
+        (data.content ? this.calculateReadTime(data.content) : 0),
       socialLinks: (data.socialLinks || {}) as Prisma.InputJsonValue,
       author: {
-        connect: { id: authorId }
-      }
+        connect: { id: authorId },
+      },
     };
 
     return this.prisma.blogPost.create({
@@ -54,9 +67,9 @@ export class BlogPostsRepository {
             id: true,
             name: true,
             email: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
   }
 
@@ -117,9 +130,9 @@ export class BlogPostsRepository {
               id: true,
               name: true,
               email: true,
-            }
-          }
-        }
+            },
+          },
+        },
       }),
       this.prisma.blogPost.count({ where }),
     ]);
@@ -144,9 +157,9 @@ export class BlogPostsRepository {
             id: true,
             name: true,
             email: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
   }
 
@@ -159,9 +172,9 @@ export class BlogPostsRepository {
             id: true,
             name: true,
             email: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
   }
 
@@ -172,11 +185,20 @@ export class BlogPostsRepository {
     if (data.slug !== undefined) updateData.slug = data.slug;
     if (data.excerpt !== undefined) updateData.excerpt = data.excerpt;
     if (data.content !== undefined) updateData.content = data.content;
-    if (data.sections !== undefined) updateData.sections = data.sections as unknown as Prisma.InputJsonValue;
+    if (data.sections !== undefined)
+      updateData.sections = data.sections as unknown as Prisma.InputJsonValue;
+    if (data.postType !== undefined) updateData.postType = data.postType;
+    if (data.desktopLayout !== undefined)
+      updateData.desktopLayout = data.desktopLayout as Prisma.InputJsonValue;
+    if (data.mobileLayout !== undefined)
+      updateData.mobileLayout = data.mobileLayout as Prisma.InputJsonValue;
     if (data.metaTitle !== undefined) updateData.metaTitle = data.metaTitle;
-    if (data.metaDescription !== undefined) updateData.metaDescription = data.metaDescription;
-    if (data.seoKeywords !== undefined) updateData.seoKeywords = data.seoKeywords;
-    if (data.altTags !== undefined) updateData.altTags = data.altTags as Prisma.InputJsonValue;
+    if (data.metaDescription !== undefined)
+      updateData.metaDescription = data.metaDescription;
+    if (data.seoKeywords !== undefined)
+      updateData.seoKeywords = data.seoKeywords;
+    if (data.altTags !== undefined)
+      updateData.altTags = data.altTags as Prisma.InputJsonValue;
     if (data.status !== undefined) {
       updateData.status = data.status as any;
       updateData.isPublished = data.status === 'PUBLISHED';
@@ -187,7 +209,8 @@ export class BlogPostsRepository {
     if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;
     if (data.images !== undefined) updateData.images = data.images;
     if (data.readTime !== undefined) updateData.readTime = data.readTime;
-    if (data.socialLinks !== undefined) updateData.socialLinks = data.socialLinks as Prisma.InputJsonValue;
+    if (data.socialLinks !== undefined)
+      updateData.socialLinks = data.socialLinks as Prisma.InputJsonValue;
 
     return this.prisma.blogPost.update({
       where: { id },
@@ -198,9 +221,9 @@ export class BlogPostsRepository {
             id: true,
             name: true,
             email: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
   }
 
@@ -223,9 +246,9 @@ export class BlogPostsRepository {
             id: true,
             name: true,
             email: true,
-          }
-        }
-      }
+          },
+        },
+      },
     });
   }
 
@@ -244,7 +267,7 @@ export class BlogPostsRepository {
       archivedPosts,
       viewsSum,
       likesSum,
-      avgReadTime
+      avgReadTime,
     ] = await Promise.all([
       this.prisma.blogPost.count(),
       this.prisma.blogPost.count({ where: { status: 'PUBLISHED' } }),
@@ -273,9 +296,9 @@ export class BlogPostsRepository {
       where: { id },
       data: {
         views: {
-          increment: 1
-        }
-      }
+          increment: 1,
+        },
+      },
     });
   }
 
@@ -284,31 +307,60 @@ export class BlogPostsRepository {
       where: { id },
       data: {
         likes: {
-          increment: 1
-        }
-      }
+          increment: 1,
+        },
+      },
     });
   }
 
   private generateSlug(title: string): string {
     // Транслитерация русских букв
     const translitMap: { [key: string]: string } = {
-      'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
-      'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-      'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts',
-      'ч': 'ch', 'ш': 'sh', 'щ': 'sch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+      а: 'a',
+      б: 'b',
+      в: 'v',
+      г: 'g',
+      д: 'd',
+      е: 'e',
+      ё: 'yo',
+      ж: 'zh',
+      з: 'z',
+      и: 'i',
+      й: 'y',
+      к: 'k',
+      л: 'l',
+      м: 'm',
+      н: 'n',
+      о: 'o',
+      п: 'p',
+      р: 'r',
+      с: 's',
+      т: 't',
+      у: 'u',
+      ф: 'f',
+      х: 'kh',
+      ц: 'ts',
+      ч: 'ch',
+      ш: 'sh',
+      щ: 'sch',
+      ъ: '',
+      ы: 'y',
+      ь: '',
+      э: 'e',
+      ю: 'yu',
+      я: 'ya',
     };
 
     return title
       .toLowerCase()
       .split('')
-      .map(char => translitMap[char] || char)
+      .map((char) => translitMap[char] || char)
       .join('')
       .replace(/[^a-z0-9\s-]/g, '') // Убираем оставшиеся спецсимволы
-      .replace(/\s+/g, '-')         // Заменяем пробелы на дефисы
-      .replace(/-+/g, '-')          // Убираем дублирующие дефисы
-      .replace(/^-+|-+$/g, '')      // Убираем дефисы в начале и конце
-      .substring(0, 100);           // Ограничиваем длину
+      .replace(/\s+/g, '-') // Заменяем пробелы на дефисы
+      .replace(/-+/g, '-') // Убираем дублирующие дефисы
+      .replace(/^-+|-+$/g, '') // Убираем дефисы в начале и конце
+      .substring(0, 100); // Ограничиваем длину
   }
 
   private calculateReadTime(content?: string): number {
