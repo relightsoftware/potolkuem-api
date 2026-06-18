@@ -15,8 +15,8 @@ export class CreatePageDto {
   @IsString()
   description?: string;
 
-  @IsIn(['MAIN', 'ABOUT', 'BLOG', 'JOURNAL', 'BUSINESS', 'CONTACTS', 'TOLKOVARIUM', 'UNIVERSE'])
-  pageType: 'MAIN' | 'ABOUT' | 'BLOG' | 'JOURNAL' | 'BUSINESS' | 'CONTACTS' | 'TOLKOVARIUM' | 'UNIVERSE';
+  @IsIn(['MAIN', 'ABOUT', 'BLOG', 'JOURNAL', 'BUSINESS', 'CONTACTS', 'TOLKOVARIUM', 'UNIVERSE', 'MEDIA'])
+  pageType: 'MAIN' | 'ABOUT' | 'BLOG' | 'JOURNAL' | 'BUSINESS' | 'CONTACTS' | 'TOLKOVARIUM' | 'UNIVERSE' | 'MEDIA';
 
   @IsOptional()
   @IsBoolean()

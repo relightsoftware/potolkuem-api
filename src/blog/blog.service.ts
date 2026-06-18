@@ -239,6 +239,7 @@ export class BlogService {
       publishedAt: blogPost.publishedAt?.toISOString(),
       coverImage: blogPost.coverImage,
       images: blogPost.images || [],
+      tags: blogPost.tags || [],
       views: blogPost.views,
       likes: blogPost.likes,
       readTime: blogPost.readTime,

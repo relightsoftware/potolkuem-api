@@ -228,6 +228,17 @@ export class CreateBlogPostDto {
   images?: string[];
 
   @ApiProperty({
+    description: 'Теги игр, к которым относится статья',
+    required: false,
+    type: [String],
+    example: ['Классика', 'Красноречие'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  tags?: string[];
+
+  @ApiProperty({
     description: 'Время чтения в минутах',
     required: false,
     example: 5,

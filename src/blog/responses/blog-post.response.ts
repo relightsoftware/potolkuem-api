@@ -104,6 +104,9 @@ export class BlogPostResponse {
   @ApiProperty({ description: 'Массив URL изображений', type: [String] })
   images: string[];
 
+  @ApiProperty({ description: 'Теги игр статьи', type: [String] })
+  tags: string[];
+
   @ApiProperty({ description: 'Количество просмотров' })
   views: number;
 

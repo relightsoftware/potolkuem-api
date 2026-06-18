@@ -145,6 +145,7 @@ export class BlogController {
     @Query('limit') limit?: string,
     @Query('sortBy') sortBy?: string,
     @Query('sortOrder') sortOrder?: 'asc' | 'desc',
+    @Query('tag') tag?: string,
   ) {
     const filters: BlogPostFilters = {
       search,
@@ -156,6 +157,7 @@ export class BlogController {
       limit: limit ? parseInt(limit, 10) : 10,
       sortBy: sortBy || 'createdAt',
       sortOrder: sortOrder || 'desc',
+      tag,
     };
 
     return this.blogService.findAll(filters);
