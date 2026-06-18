@@ -112,6 +112,7 @@ model BlogPost {
   publishedAt     DateTime?  @map("published_at")
   coverImage      String?    @map("cover_image")
   images          String[]   @default([])
+  tags            String[]   @default([])
   views           Int        @default(0)
   likes           Int        @default(0)
   readTime        Int        @default(0)
@@ -218,6 +219,7 @@ model OrderDelivery {
 
   externalUUID String?
   trackNumber  Int?
+  cargoNumber  String?
 
   sum             Int                 @default(0)
   method          OrderDeliveryMethod

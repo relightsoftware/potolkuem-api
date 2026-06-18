@@ -14,6 +14,7 @@ export interface BlogPostFilters {
   limit?: number;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  tag?: string;
 }
 
 @Injectable()
@@ -50,6 +51,7 @@ export class BlogPostsRepository {
       publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
       coverImage: data.coverImage,
       images: data.images || [],
+      tags: data.tags || [],
       readTime:
         data.readTime ||
         (data.content ? this.calculateReadTime(data.content) : 0),
@@ -84,6 +86,7 @@ export class BlogPostsRepository {
       limit = 10,
       sortBy = 'createdAt',
       sortOrder = 'desc',
+      tag,
     } = filters;
 
     const where: Prisma.BlogPostWhereInput = {};
@@ -103,6 +106,10 @@ export class BlogPostsRepository {
 
     if (authorId) {
       where.authorId = authorId;
+    }
+
+    if (tag) {
+      where.tags = { has: tag };
     }
 
     if (dateFrom || dateTo) {
@@ -208,6 +215,7 @@ export class BlogPostsRepository {
     }
     if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;
     if (data.images !== undefined) updateData.images = data.images;
+    if (data.tags !== undefined) updateData.tags = data.tags;
     if (data.readTime !== undefined) updateData.readTime = data.readTime;
     if (data.socialLinks !== undefined)
       updateData.socialLinks = data.socialLinks as Prisma.InputJsonValue;

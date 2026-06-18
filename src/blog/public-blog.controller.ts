@@ -24,6 +24,7 @@ export class PublicBlogController {
   @ApiQuery({ name: 'search', required: false, description: 'Поиск по заголовку или содержимому', example: 'русский язык' })
   @ApiQuery({ name: 'page', required: false, description: 'Номер страницы', example: 1, type: 'integer' })
   @ApiQuery({ name: 'limit', required: false, description: 'Количество статей на странице', example: 10, type: 'integer' })
+  @ApiQuery({ name: 'tag', required: false, description: 'Фильтр по тегу игры', example: 'Классика' })
   @ApiResponse({
     status: 200,
     description: 'Список статей получен успешно',
@@ -33,6 +34,7 @@ export class PublicBlogController {
     @Query('search') search?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
+    @Query('tag') tag?: string,
   ) {
     const filters: BlogPostFilters = {
       search,
@@ -41,6 +43,7 @@ export class PublicBlogController {
       limit: limit ? parseInt(limit, 10) : 10,
       sortBy: 'publishedAt',
       sortOrder: 'desc',
+      tag,
     };
 
     return this.blogService.findAll(filters);
