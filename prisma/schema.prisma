@@ -280,6 +280,8 @@ enum PageType {
   MENTAL
   GAMES
   MEDIA
+  MIRCOSMOS
+  MIR
 }
 
 enum BlogStatus {
