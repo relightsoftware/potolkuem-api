@@ -22,7 +22,7 @@ export class KitController {
   }
 
   @Post('create')
-  async create() {
-    return await this.kitService.create();
+  async create(@Body('orderId') orderId: string) {
+    return await this.kitService.create(orderId);
   }
 }

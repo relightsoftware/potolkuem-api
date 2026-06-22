@@ -9,6 +9,10 @@ export class CalculateDto {
   @IsInt()
   declaredPrice: number;
 
+  @IsNotEmpty()
+  @IsString()
+  pickpointAddressCode: string;
+
   @IsArray()
   products: any[];
 }

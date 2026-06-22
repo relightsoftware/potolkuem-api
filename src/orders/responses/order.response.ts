@@ -15,6 +15,13 @@ export class OrderDeliveryResponse {
   trackNumber?: number
 
   @ApiProperty({
+    description: 'Номер груза в системе TK-KIT',
+    example: 'ЕКБМСK0100007251',
+    required: false,
+  })
+  cargoNumber?: string
+
+  @ApiProperty({
     description: 'Расчетная стоимость доставки',
     example: 320,
   })

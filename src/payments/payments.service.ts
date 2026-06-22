@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   YookassaService,
@@ -27,6 +27,7 @@ type ReceiptItem = {
 
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
   private readonly ALLOWED_IPS: string[];
 
   constructor(
@@ -102,7 +103,9 @@ export class PaymentsService {
     ];
   }
 
-  private buildDiscountedProductReceiptItems(order: OrderResponse): ReceiptItem[] {
+  private buildDiscountedProductReceiptItems(
+    order: OrderResponse,
+  ): ReceiptItem[] {
     const units = order.items.flatMap((orderItem) =>
       Array.from({ length: orderItem.quantity }, () => ({
         description: orderItem.product.name,
@@ -111,7 +114,10 @@ export class PaymentsService {
     );
 
     const productsTotal = units.reduce((sum, unit) => sum + unit.price, 0);
-    const productPaymentTotal = Math.max(productsTotal - (order.discount || 0), 0);
+    const productPaymentTotal = Math.max(
+      productsTotal - (order.discount || 0),
+      0,
+    );
 
     if (productsTotal === 0 || productPaymentTotal === 0) {
       return [];
@@ -195,7 +201,23 @@ export class PaymentsService {
           )
             await this.cdekService.create(order);
 
-          if (order.delivery.method === 'KIT') await this.kitService.create();
+          if (order.delivery.method === 'KIT') {
+            this.logger.log(
+              `Payment succeeded, creating TK-KIT order: orderId=${order.id} orderNumber=${order.orderNumber}`,
+            );
+
+            try {
+              const kitResponse = await this.kitService.create(order.id);
+              this.logger.log(
+                `TK-KIT create finished from webhook: orderId=${order.id} response=${JSON.stringify(kitResponse)}`,
+              );
+            } catch (error) {
+              this.logger.error(
+                `TK-KIT create failed from webhook: orderId=${order.id}`,
+                error instanceof Error ? error.stack : JSON.stringify(error),
+              );
+            }
+          }
         }
 
         if (ticketId) {

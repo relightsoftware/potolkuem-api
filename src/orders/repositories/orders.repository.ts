@@ -238,7 +238,8 @@ export class OrdersRepository {
       delivery: {
         update: {
           externalUUID: data.delivery.externalUUID,
-          trackNumber: data.delivery.trackNumber
+          trackNumber: data.delivery.trackNumber,
+          cargoNumber: data.delivery.cargoNumber
         }
       }
     };

@@ -42,6 +42,15 @@ export class UpdateOrderDeliveryDto {
   @IsInt()
   @IsOptional()
   trackNumber?: number
+
+  @ApiProperty({
+    description: 'Номер груза в системе TK-KIT',
+    example: 'ЕКБМСK0100007251',
+    required: false,
+  })
+  @IsString()
+  @IsOptional()
+  cargoNumber?: string
 }
 
 export class UpdateOrderDto {
