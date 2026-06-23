@@ -34,6 +34,7 @@ export class KitService {
     { expiresAt: number; data: any }
   >();
   private readonly unavailableDeliveryPoints = new Set<string>();
+  private profileId: string | null = null;
 
   constructor(
     private readonly configService: ConfigService,
@@ -271,6 +272,56 @@ export class KitService {
     );
   }
 
+  private async getProfileId() {
+    if (this.profileId) return this.profileId;
+
+    const response = await axios.get(`${this.API_URL}/1.0/profile/get-list`, {
+      headers: this.getHeaders(),
+    });
+    const profiles = this.normalizeList(response.data);
+    const profile =
+      profiles.find(
+        (item) => String(item.debitor) === String(this.SENDER_DEBITOR),
+      ) ?? profiles[0];
+
+    if (!profile?.id) {
+      throw new BadRequestException('Профиль TK-KIT не найден');
+    }
+
+    this.profileId = String(profile.id);
+    return this.profileId;
+  }
+
+  private async getCreatedOrderDetails(saleNumber?: string) {
+    if (!saleNumber) return null;
+
+    try {
+      const profileId = await this.getProfileId();
+      const response = await axios.post(
+        `${this.API_URL}/1.0/order/get`,
+        {
+          sale_number: saleNumber,
+          profile_id: profileId,
+        },
+        {
+          headers: this.getHeaders(),
+        },
+      );
+
+      return response.data?.result ?? response.data ?? null;
+    } catch (error) {
+      this.logger.warn(
+        `TK-KIT order details unavailable: saleNumber=${saleNumber}`,
+        axios.isAxiosError(error)
+          ? JSON.stringify(error.response?.data ?? error.message)
+          : error instanceof Error
+            ? error.message
+            : String(error),
+      );
+      return null;
+    }
+  }
+
   async getCities(name: string) {
     const query = name?.trim();
 
@@ -470,6 +521,12 @@ export class KitService {
     }
 
     const delivery = order.delivery;
+    const saleNumbers = delivery.externalUUID
+      ? delivery.externalUUID.split(',').filter(Boolean)
+      : [];
+    const cargoNumbers = delivery.cargoNumber
+      ? delivery.cargoNumber.split(',').filter(Boolean)
+      : [];
     const packing = this.boxPackingService.pack(
       order.items.map((item) => ({
         weight: item.product.weight,
@@ -479,8 +536,13 @@ export class KitService {
         quantity: item.quantity,
       })),
     );
-    const [pickupCity, deliveryCity, dispatchPoint, deliveryPoints] =
-      await Promise.all([
+    const [
+      pickupCity,
+      deliveryCity,
+      dispatchPoint,
+      deliveryPoints,
+      createdOrder,
+    ] = await Promise.all([
         this.getTddCity(this.PICKUP_CITY_CODE),
         this.getTddCity(String(delivery.cityCode)),
         this.getPointByAddressCode(
@@ -488,18 +550,13 @@ export class KitService {
           this.DISPATCH_ADDRESS_CODE,
         ),
         this.getPoints(String(delivery.cityCode)),
+        this.getCreatedOrderDetails(saleNumbers[0]),
       ]);
     const deliveryPoint =
       deliveryPoints.find(
         (point) =>
           String(point.address_code) === String(delivery.pickupPointCode),
       ) ?? null;
-    const saleNumbers = delivery.externalUUID
-      ? delivery.externalUUID.split(',').filter(Boolean)
-      : [];
-    const cargoNumbers = delivery.cargoNumber
-      ? delivery.cargoNumber.split(',').filter(Boolean)
-      : [];
     const expectedParcels = packing.canFit ? packing.boxes.length : 0;
     const creationStatus =
       cargoNumbers.length === 0
@@ -519,13 +576,14 @@ export class KitService {
         cityCode: this.PICKUP_CITY_CODE,
         cityName: pickupCity.name,
         addressCode: this.DISPATCH_ADDRESS_CODE,
-        address: dispatchPoint?.value ?? null,
+        address: createdOrder?.pickup_address || dispatchPoint?.value || null,
       },
       destination: {
         cityCode: String(delivery.cityCode),
         cityName: deliveryCity.name,
         addressCode: delivery.pickupPointCode,
-        address: deliveryPoint?.value ?? null,
+        address:
+          createdOrder?.delivery_address || deliveryPoint?.value || null,
       },
       boxes: packing.boxes.map(({ box, weightKg, volumeL }) => ({
         code: box.code,
