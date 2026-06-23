@@ -87,7 +87,24 @@ export class KitService {
           code === boxCode && value?.currency_code === 'RUB',
       );
 
-    return (result?.[1] as any) ?? null;
+    const value = (result?.[1] as any) ?? null;
+    if (!value) return null;
+
+    const terminalOnlyExcludedServices = new Set(['S002', 'S011']);
+    const excludedCost = Array.isArray(value.detail)
+      ? value.detail.reduce(
+          (sum: number, service: any) =>
+            terminalOnlyExcludedServices.has(String(service?.code))
+              ? sum + Number(service?.price || 0)
+              : sum,
+          0,
+        )
+      : 0;
+
+    return {
+      ...value,
+      cost: Math.max(Number(value.cost || 0) - excludedCost, 0),
+    };
   }
 
   private getKitValidationMessage(data: any) {
