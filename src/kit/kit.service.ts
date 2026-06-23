@@ -33,6 +33,7 @@ export class KitService {
     string,
     { expiresAt: number; data: any }
   >();
+  private readonly unavailableDeliveryPoints = new Set<string>();
 
   constructor(
     private readonly configService: ConfigService,
@@ -86,6 +87,70 @@ export class KitService {
       );
 
     return (result?.[1] as any) ?? null;
+  }
+
+  private getKitValidationMessage(data: any) {
+    const pointErrors = data?.validate?.pickpoint_address_code;
+    if (Array.isArray(pointErrors)) return pointErrors.join(', ');
+    if (typeof pointErrors === 'string') return pointErrors;
+    if (data?.status === 0 && data?.message) return String(data.message);
+
+    return null;
+  }
+
+  private async validateDeliveryPoint(
+    cityDeliveryCode: string,
+    pickpointAddressCode: string,
+    declaredPrice: number,
+    packing: ReturnType<BoxPackingService['pack']>,
+  ) {
+    const payload = {
+      city_pickup_code: this.PICKUP_CITY_CODE,
+      city_delivery_code: cityDeliveryCode,
+      dispatch_address_code: this.DISPATCH_ADDRESS_CODE,
+      pickpoint_address_code: pickpointAddressCode,
+      declared_price: declaredPrice,
+      type: '01',
+      places: packing.boxes.map(({ box, weightKg, volumeL }) => ({
+        count_place: 1,
+        weight: +weightKg.toFixed(3),
+        volume: Math.max(+(volumeL * 0.001).toFixed(3), 0.001),
+        length: box.dimensions.l,
+        width: box.dimensions.w,
+        height: box.dimensions.h,
+        cargo_type: 'Z11',
+      })),
+      currency_code: ['RUB'],
+    };
+
+    try {
+      const response = await axios.post(
+        `${this.API_URL}/2.0/order/calculate`,
+        payload,
+        { headers: this.getHeaders() },
+      );
+      const validationMessage = this.getKitValidationMessage(response.data);
+
+      if (validationMessage) {
+        throw new BadRequestException(validationMessage);
+      }
+    } catch (error) {
+      const responseData = axios.isAxiosError(error)
+        ? error.response?.data
+        : null;
+      const validationMessage =
+        this.getKitValidationMessage(responseData) ||
+        (error instanceof BadRequestException ? error.message : null);
+
+      if (validationMessage) {
+        this.unavailableDeliveryPoints.add(String(pickpointAddressCode));
+        throw new BadRequestException(
+          `Выбранный пункт TK-KIT недоступен для выдачи: ${validationMessage}`,
+        );
+      }
+
+      this.handleKitError(error);
+    }
   }
 
   private normalizeList(data: any): any[] {
@@ -192,6 +257,20 @@ export class KitService {
     }
   }
 
+  private async getPointByAddressCode(
+    cityCode: string,
+    addressCode?: string | null,
+  ) {
+    if (!addressCode) return null;
+
+    const points = await this.getPoints(cityCode);
+    return (
+      points.find(
+        (point) => String(point.address_code) === String(addressCode),
+      ) ?? null
+    );
+  }
+
   async getCities(name: string) {
     const query = name?.trim();
 
@@ -225,7 +304,12 @@ export class KitService {
 
   async getPoints(code: string) {
     const cached = this.getCached(this.pointsCache, code);
-    if (cached) return cached;
+    if (cached) {
+      return cached.filter(
+        (point) =>
+          !this.unavailableDeliveryPoints.has(String(point.address_code)),
+      );
+    }
 
     const geographyCityId = await this.getGeographyCityId(code);
 
@@ -245,7 +329,10 @@ export class KitService {
       const points = this.normalizeList(response.data);
       this.setCached(this.pointsCache, code, points);
 
-      return points;
+      return points.filter(
+        (point) =>
+          !this.unavailableDeliveryPoints.has(String(point.address_code)),
+      );
     } catch (error) {
       this.handleKitError(error);
     }
@@ -296,6 +383,13 @@ export class KitService {
     );
 
     try {
+      await this.validateDeliveryPoint(
+        dto.cityDeliveryCode,
+        dto.pickpointAddressCode,
+        declaredPrice,
+        packing,
+      );
+
       const parcels = await Promise.all(
         packing.boxes.map(async ({ box }, index) => {
           const payload = {
@@ -356,6 +450,169 @@ export class KitService {
     } catch (error) {
       this.handleKitError(error);
     }
+  }
+
+  async getAdminOrderInfo(orderId: string) {
+    const order = await this.prismaService.order.findUnique({
+      where: { id: orderId },
+      include: {
+        delivery: true,
+        items: { include: { product: true } },
+      },
+    });
+
+    if (!order) {
+      throw new BadRequestException('Заказ не найден');
+    }
+
+    if (!order.delivery || order.delivery.method !== OrderDeliveryMethod.KIT) {
+      throw new BadRequestException('Заказ оформлен не через TK-KIT');
+    }
+
+    const delivery = order.delivery;
+    const packing = this.boxPackingService.pack(
+      order.items.map((item) => ({
+        weight: item.product.weight,
+        length: item.product.length,
+        width: item.product.width,
+        height: item.product.height,
+        quantity: item.quantity,
+      })),
+    );
+    const [pickupCity, deliveryCity, dispatchPoint, deliveryPoints] =
+      await Promise.all([
+        this.getTddCity(this.PICKUP_CITY_CODE),
+        this.getTddCity(String(delivery.cityCode)),
+        this.getPointByAddressCode(
+          this.PICKUP_CITY_CODE,
+          this.DISPATCH_ADDRESS_CODE,
+        ),
+        this.getPoints(String(delivery.cityCode)),
+      ]);
+    const deliveryPoint =
+      deliveryPoints.find(
+        (point) =>
+          String(point.address_code) === String(delivery.pickupPointCode),
+      ) ?? null;
+    const saleNumbers = delivery.externalUUID
+      ? delivery.externalUUID.split(',').filter(Boolean)
+      : [];
+    const cargoNumbers = delivery.cargoNumber
+      ? delivery.cargoNumber.split(',').filter(Boolean)
+      : [];
+    const expectedParcels = packing.canFit ? packing.boxes.length : 0;
+    const creationStatus =
+      cargoNumbers.length === 0
+        ? 'NOT_CREATED'
+        : cargoNumbers.length >= expectedParcels
+          ? 'CREATED'
+          : 'PARTIAL';
+
+    return {
+      method: delivery.method,
+      creationStatus,
+      expectedParcels,
+      createdParcels: cargoNumbers.length,
+      saleNumbers,
+      cargoNumbers,
+      dispatch: {
+        cityCode: this.PICKUP_CITY_CODE,
+        cityName: pickupCity.name,
+        addressCode: this.DISPATCH_ADDRESS_CODE,
+        address: dispatchPoint?.value ?? null,
+      },
+      destination: {
+        cityCode: String(delivery.cityCode),
+        cityName: deliveryCity.name,
+        addressCode: delivery.pickupPointCode,
+        address: deliveryPoint?.value ?? null,
+      },
+      boxes: packing.boxes.map(({ box, weightKg, volumeL }) => ({
+        code: box.code,
+        postType: box.postType,
+        weightKg,
+        volumeL,
+      })),
+      deliveryPoints: deliveryPoints.map((point) => ({
+        addressCode: String(point.address_code),
+        address: point.value,
+      })),
+    };
+  }
+
+  async retryAdminOrder(orderId: string, pickupPointCode?: string) {
+    const order = await this.prismaService.order.findUnique({
+      where: { id: orderId },
+      include: {
+        delivery: true,
+        items: { include: { product: true } },
+      },
+    });
+
+    if (!order?.delivery || order.delivery.method !== OrderDeliveryMethod.KIT) {
+      throw new BadRequestException('Заказ оформлен не через TK-KIT');
+    }
+
+    const hasCreatedParcels = Boolean(order.delivery.cargoNumber);
+    const nextPickupPointCode =
+      pickupPointCode || order.delivery.pickupPointCode;
+
+    if (!nextPickupPointCode) {
+      throw new BadRequestException('Выберите пункт выдачи TK-KIT');
+    }
+
+    if (
+      hasCreatedParcels &&
+      String(nextPickupPointCode) !== String(order.delivery.pickupPointCode)
+    ) {
+      throw new BadRequestException(
+        'Нельзя изменить ПВЗ после создания хотя бы одной посылки',
+      );
+    }
+
+    if (!hasCreatedParcels) {
+      const packing = this.boxPackingService.pack(
+        order.items.map((item) => ({
+          weight: item.product.weight,
+          length: item.product.length,
+          width: item.product.width,
+          height: item.product.height,
+          quantity: item.quantity,
+        })),
+      );
+
+      if (!packing.canFit) {
+        throw new BadRequestException(
+          'Товары заказа не помещаются в коробки TK-KIT',
+        );
+      }
+
+      const itemsAmount = order.items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+      );
+      await this.validateDeliveryPoint(
+        String(order.delivery.cityCode),
+        String(nextPickupPointCode),
+        this.toRubles(itemsAmount),
+        packing,
+      );
+
+      await this.prismaService.orderDelivery.update({
+        where: { orderId },
+        data: {
+          pickupPointCode: String(nextPickupPointCode),
+          externalUUID: null,
+          cargoNumber: null,
+        },
+      });
+    }
+
+    const result = await this.create(orderId);
+    return {
+      result,
+      info: await this.getAdminOrderInfo(orderId),
+    };
   }
 
   async create(orderId: string) {
@@ -505,6 +762,9 @@ export class KitService {
         const message = response.data?.message
           ? response.data.message
           : JSON.stringify(response.data);
+        if (response.data?.validate?.pickpoint_address_code) {
+          this.unavailableDeliveryPoints.add(String(delivery.pickupPointCode));
+        }
         throw new BadRequestException(
           `TK-KIT не создал посылку ${index + 1}: ${message}`,
         );
