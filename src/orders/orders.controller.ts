@@ -23,7 +23,7 @@ import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { GetUser } from '../auth/decorators/get-user.decorator';
+import { KitService } from '../kit/kit.service';
 
 @ApiTags('Orders (Заказы)')
 @Controller('admin/orders')
@@ -33,6 +33,7 @@ export class OrdersController {
   constructor(
     private readonly ordersService: OrdersService,
     private readonly prismaService: PrismaService,
+    private readonly kitService: KitService,
   ) {}
 
   @Post()
@@ -163,6 +164,19 @@ export class OrdersController {
   @ApiResponse({ status: 404, description: 'Заказ не найден' })
   findByOrderNumber(@Param('orderNumber') orderNumber: string) {
     return this.ordersService.findByOrderNumber(orderNumber);
+  }
+
+  @Get(':id/kit')
+  getKitInfo(@Param('id', ParseUUIDPipe) id: string) {
+    return this.kitService.getAdminOrderInfo(id);
+  }
+
+  @Post(':id/kit/retry')
+  retryKitOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('pickupPointCode') pickupPointCode?: string,
+  ) {
+    return this.kitService.retryAdminOrder(id, pickupPointCode);
   }
 
   @Get(':id')
