@@ -23,18 +23,71 @@ import {
 export class BlogService {
   constructor(private readonly blogPostsRepository: BlogPostsRepository) {}
 
+  private normalizeSlug(value: string): string {
+    const translitMap: Record<string, string> = {
+      а: 'a',
+      б: 'b',
+      в: 'v',
+      г: 'g',
+      д: 'd',
+      е: 'e',
+      ё: 'yo',
+      ж: 'zh',
+      з: 'z',
+      и: 'i',
+      й: 'y',
+      к: 'k',
+      л: 'l',
+      м: 'm',
+      н: 'n',
+      о: 'o',
+      п: 'p',
+      р: 'r',
+      с: 's',
+      т: 't',
+      у: 'u',
+      ф: 'f',
+      х: 'kh',
+      ц: 'ts',
+      ч: 'ch',
+      ш: 'sh',
+      щ: 'sch',
+      ъ: '',
+      ы: 'y',
+      ь: '',
+      э: 'e',
+      ю: 'yu',
+      я: 'ya',
+    };
+
+    const slug = value
+      .toLowerCase()
+      .split('')
+      .map((char) => translitMap[char] || char)
+      .join('')
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .substring(0, 100);
+
+    return slug || `post-${Date.now()}`;
+  }
+
   async create(
     createBlogPostDto: CreateBlogPostDto,
     authorId: string,
   ): Promise<BlogPostResponse> {
+    createBlogPostDto.slug = this.normalizeSlug(
+      createBlogPostDto.slug || createBlogPostDto.title,
+    );
+
     // Проверяем уникальность slug
-    if (createBlogPostDto.slug) {
-      const existingPost = await this.blogPostsRepository.findBySlug(
-        createBlogPostDto.slug,
-      );
-      if (existingPost) {
-        throw new ConflictException('Статья с таким URL уже существует');
-      }
+    const existingPost = await this.blogPostsRepository.findBySlug(
+      createBlogPostDto.slug,
+    );
+    if (existingPost) {
+      throw new ConflictException('Статья с таким URL уже существует');
     }
 
     const blogPost = await this.blogPostsRepository.create(
@@ -48,7 +101,7 @@ export class BlogService {
     const result = await this.blogPostsRepository.findAll(filters);
 
     return {
-      data: result.blogPosts.map((post) => this.mapToResponse(post)),
+      data: result.blogPosts.map((post) => this.mapToListResponse(post)),
       pagination: result.pagination,
     };
   }
@@ -73,7 +126,13 @@ export class BlogService {
     slug: string,
     incrementViews: boolean = false,
   ): Promise<BlogPostResponse> {
-    const blogPost = await this.blogPostsRepository.findBySlug(slug);
+    const decodedSlug = decodeURIComponent(slug);
+    const normalizedSlug = this.normalizeSlug(decodedSlug);
+    const blogPost =
+      (await this.blogPostsRepository.findBySlug(normalizedSlug)) ||
+      (normalizedSlug !== decodedSlug
+        ? await this.blogPostsRepository.findBySlug(decodedSlug)
+        : null);
     if (!blogPost) {
       throw new NotFoundException('Статья блога не найдена');
     }
@@ -108,6 +167,12 @@ export class BlogService {
       throw new ForbiddenException(
         'Недостаточно прав для редактирования статьи',
       );
+    }
+
+    if (
+      updateBlogPostDto.slug
+    ) {
+      updateBlogPostDto.slug = this.normalizeSlug(updateBlogPostDto.slug);
     }
 
     if (
@@ -251,6 +316,19 @@ export class BlogService {
       },
       createdAt: blogPost.createdAt.toISOString(),
       updatedAt: blogPost.updatedAt.toISOString(),
+    };
+  }
+
+  private mapToListResponse(blogPost: any): BlogPostResponse {
+    const response = this.mapToResponse(blogPost);
+
+    return {
+      ...response,
+      content: undefined,
+      sections: [],
+      desktopLayout: { width: 1200, height: 1800, blocks: [] },
+      mobileLayout: { width: 390, height: 1200, blocks: [] },
+      images: [],
     };
   }
 }

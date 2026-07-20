@@ -256,6 +256,7 @@ export class CreateBlogPostDto {
       vk: 'https://vk.com/potolkuem',
       youtube: 'https://youtube.com/@potolkuem',
       yandexZen: 'https://zen.yandex.ru/potolkuem',
+      max: 'https://max.ru/potolkuemgame',
     },
   })
   @IsOptional()
@@ -265,5 +266,6 @@ export class CreateBlogPostDto {
     vk?: string;
     youtube?: string;
     yandexZen?: string;
+    max?: string;
   };
 }
