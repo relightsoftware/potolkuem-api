@@ -22,8 +22,7 @@ export class BlogPostsRepository {
   constructor(private prisma: PrismaService) {}
 
   async create(data: CreateBlogPostDto, authorId: string) {
-    // Генерируем slug если не указан
-    const slug = data.slug || this.generateSlug(data.title);
+    const slug = this.generateSlug(data.slug || data.title);
 
     const blogPostData: Prisma.BlogPostCreateInput = {
       title: data.title,
@@ -55,7 +54,7 @@ export class BlogPostsRepository {
       readTime:
         data.readTime ||
         (data.content ? this.calculateReadTime(data.content) : 0),
-      socialLinks: (data.socialLinks || {}) as Prisma.InputJsonValue,
+      socialLinks: this.withDefaultSocialLinks(data.socialLinks),
       author: {
         connect: { id: authorId },
       },
@@ -189,7 +188,7 @@ export class BlogPostsRepository {
     const updateData: Prisma.BlogPostUpdateInput = {};
 
     if (data.title !== undefined) updateData.title = data.title;
-    if (data.slug !== undefined) updateData.slug = data.slug;
+    if (data.slug !== undefined) updateData.slug = this.generateSlug(data.slug);
     if (data.excerpt !== undefined) updateData.excerpt = data.excerpt;
     if (data.content !== undefined) updateData.content = data.content;
     if (data.sections !== undefined)
@@ -218,7 +217,7 @@ export class BlogPostsRepository {
     if (data.tags !== undefined) updateData.tags = data.tags;
     if (data.readTime !== undefined) updateData.readTime = data.readTime;
     if (data.socialLinks !== undefined)
-      updateData.socialLinks = data.socialLinks as Prisma.InputJsonValue;
+      updateData.socialLinks = this.withDefaultSocialLinks(data.socialLinks);
 
     return this.prisma.blogPost.update({
       where: { id },
@@ -359,7 +358,7 @@ export class BlogPostsRepository {
       я: 'ya',
     };
 
-    return title
+    const slug = title
       .toLowerCase()
       .split('')
       .map((char) => translitMap[char] || char)
@@ -369,6 +368,20 @@ export class BlogPostsRepository {
       .replace(/-+/g, '-') // Убираем дублирующие дефисы
       .replace(/^-+|-+$/g, '') // Убираем дефисы в начале и конце
       .substring(0, 100); // Ограничиваем длину
+
+    return slug || `post-${Date.now()}`;
+  }
+
+  private withDefaultSocialLinks(
+    links?: CreateBlogPostDto['socialLinks'],
+  ): Prisma.InputJsonValue {
+    return {
+      telegram: links?.telegram || 'https://telegram.me/potolkuemgame',
+      vk: links?.vk || 'https://vk.com/potolkuemgame',
+      youtube: links?.youtube || 'https://www.youtube.com/@potolkuemrussian',
+      yandexZen: links?.yandexZen || 'https://dzen.ru/potolkuemgame',
+      max: links?.max || 'https://max.ru/potolkuemgame',
+    } as Prisma.InputJsonValue;
   }
 
   private calculateReadTime(content?: string): number {

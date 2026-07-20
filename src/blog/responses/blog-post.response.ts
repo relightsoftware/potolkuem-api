@@ -123,14 +123,16 @@ export class BlogPostResponse {
       telegram: 'https://t.me/potolkuem',
       vk: 'https://vk.com/potolkuem',
       youtube: 'https://youtube.com/@potolkuem',
-      instagram: 'https://instagram.com/potolkuem',
+      yandexZen: 'https://dzen.ru/potolkuemgame',
+      max: 'https://max.ru/potolkuemgame',
     },
   })
   socialLinks?: {
     telegram?: string;
     vk?: string;
     youtube?: string;
-    instagram?: string;
+    yandexZen?: string;
+    max?: string;
   };
 
   @ApiProperty({
