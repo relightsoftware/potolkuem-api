@@ -2,15 +2,28 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateNotificationDto } from './dto/create.dto';
 import { UpdateNotificationDto } from './dto/update.dto';
+import { MailService } from 'src/mail/mail.service';
 
 @Injectable()
 export class NotificationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async create(dto: CreateNotificationDto) {
-    return await this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: dto,
     });
+
+    await this.mailService.sendMail({
+      to: ['kiptilaya@a-dat.ru', 'potolkuem13@gmail.com'],
+      subject: dto.theme,
+      html: this.objectToHtml(dto.message),
+      noReply: true,
+    });
+
+    return notification;
   }
 
   async update(id: string, dto: UpdateNotificationDto) {
@@ -82,5 +95,22 @@ export class NotificationService {
         next: page < lastPage ? page + 1 : null,
       },
     };
+  }
+
+  private objectToHtml(message: Record<string, any>): string {
+    return `
+    <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse;">
+      ${Object.entries(message)
+        .map(
+          ([key, value]) => `
+            <tr>
+              <td><b>${key}</b></td>
+              <td>${value ?? '-'}</td>
+            </tr>
+          `,
+        )
+        .join('')}
+    </table>
+  `;
   }
 }
