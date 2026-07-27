@@ -5,15 +5,26 @@ import * as nodemailer from 'nodemailer';
 @Injectable()
 export class MailService {
   private transporter;
+  private noReplyTransporter;
 
-  public constructor(private configService: ConfigService) {
+  constructor(private configService: ConfigService) {
     this.transporter = nodemailer.createTransport({
       host: this.configService.getOrThrow<string>('SMTP_HOST'),
-      port: Number(this.configService.getOrThrow<string | number>('SMTP_PORT')),
+      port: Number(this.configService.getOrThrow('SMTP_PORT')),
       secure: true,
       auth: {
         user: this.configService.getOrThrow<string>('SMTP_USER'),
         pass: this.configService.getOrThrow<string>('SMTP_PASS'),
+      },
+    });
+
+    this.noReplyTransporter = nodemailer.createTransport({
+      host: this.configService.getOrThrow<string>('SMTP_HOST'),
+      port: Number(this.configService.getOrThrow('SMTP_PORT')),
+      secure: true,
+      auth: {
+        user: this.configService.getOrThrow<string>('SMTP_NO_REPLY_USER'),
+        pass: this.configService.getOrThrow<string>('SMTP_NO_REPLY_PASS'),
       },
     });
   }
@@ -23,25 +34,26 @@ export class MailService {
     subject,
     html,
     attachments,
+    noReply = false,
   }: {
-    to: string;
+    to: string | string[];
     subject: string;
     html: string;
     attachments?: any[];
+    noReply?: boolean;
   }) {
-    const options = {
-      from: `Потолкуем <${this.configService.getOrThrow<string>('SMTP_USER')}>`,
+    const transporter = noReply ? this.noReplyTransporter : this.transporter;
+
+    const from = noReply
+      ? `Потолкуем <${this.configService.getOrThrow('SMTP_NO_REPLY_USER')}>`
+      : `Потолкуем <${this.configService.getOrThrow('SMTP_USER')}>`;
+
+    await transporter.sendMail({
+      from,
       to,
       subject,
       html,
       attachments,
-    };
-
-    try {
-      await this.transporter.sendMail(options);
-    } catch (error) {
-      console.error('Ошибка отправки почты:', error);
-      return;
-    }
+    });
   }
 }
