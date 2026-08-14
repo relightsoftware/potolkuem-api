@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateEventRequest, OrderTicketRequst } from './dto/events.dto';
-import { TicketsService } from './tickets/tickets.service';
+import { CreateEventRequest, UpdateEventRequest } from './dto/events.dto';
 
 @Injectable()
 export class EventsService {
@@ -27,31 +26,24 @@ export class EventsService {
 
   public async create(dto: CreateEventRequest) {
     return await this.prismaService.event.create({
-      data: {
-        startDate: dto.startDate,
-        endDate: dto.endDate,
-        price: dto.price,
-        maxTickets: dto.maxTickets,
-        game: {
-          connect: {
-            id: dto.gameId,
-          },
-        },
-        ...(dto.hostId
-          ? {
-              host: {
-                connect: {
-                  id: dto.hostId,
-                },
-              },
-            }
-          : {}),
-        location: {
-          connect: {
-            id: dto.locationId,
-          },
-        },
+      data: this.buildCreateEventData(dto),
+    });
+  }
+
+  public async update(id: string, dto: UpdateEventRequest) {
+    const event = await this.prismaService.event.findUnique({
+      where: {
+        id,
       },
+    });
+
+    if (!event) throw new NotFoundException('Событие не найдено');
+
+    return await this.prismaService.event.update({
+      where: {
+        id,
+      },
+      data: this.buildUpdateEventData(dto),
     });
   }
 
@@ -69,5 +61,55 @@ export class EventsService {
         id,
       },
     });
+  }
+
+  private buildBaseEventData(dto: CreateEventRequest | UpdateEventRequest) {
+    return {
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      price: dto.price ?? null,
+      maxTickets: dto.maxTickets ?? null,
+      eventImage: dto.eventImage?.trim() || null,
+      game: {
+        connect: {
+          id: dto.gameId,
+        },
+      },
+      location: {
+        connect: {
+          id: dto.locationId,
+        },
+      },
+    };
+  }
+
+  private buildCreateEventData(dto: CreateEventRequest) {
+    return {
+      ...this.buildBaseEventData(dto),
+      ...(dto.hostId?.trim()
+        ? {
+            host: {
+              connect: {
+                id: dto.hostId,
+              },
+            },
+          }
+        : {}),
+    };
+  }
+
+  private buildUpdateEventData(dto: UpdateEventRequest) {
+    return {
+      ...this.buildBaseEventData(dto),
+      host: dto.hostId?.trim()
+        ? {
+            connect: {
+              id: dto.hostId,
+            },
+          }
+        : {
+            disconnect: true,
+          },
+    };
   }
 }

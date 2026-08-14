@@ -34,6 +34,10 @@ export class CreateEventRequest {
   @IsNotEmpty()
   @IsString()
   locationId: string;
+
+  @IsOptional()
+  @IsString()
+  eventImage?: string;
 }
 
 export class UpdateEventRequest extends CreateEventRequest {}

@@ -20,7 +20,11 @@ export class HostsService {
 
   public async create(dto: CreateHostRequest) {
     return await this.prismaService.host.create({
-      data: dto,
+      data: {
+        avatar: dto.avatar?.trim() || null,
+        name: dto.name.trim(),
+        description: dto.description?.trim() || null,
+      },
     });
   }
 
@@ -37,7 +41,11 @@ export class HostsService {
       where: {
         id,
       },
-      data: dto,
+      data: {
+        avatar: dto.avatar?.trim() || null,
+        name: dto.name.trim(),
+        description: dto.description?.trim() || null,
+      },
     });
   }
 
