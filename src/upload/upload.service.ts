@@ -3,11 +3,12 @@ import { S3Service } from './s3.service';
 
 export enum UploadFolder {
   PRODUCTS = 'products',
-  BLOG = 'blog', 
+  BLOG = 'blog',
   PAGES = 'pages',
   GENERAL = 'general',
   TOLKOVARIUM = 'tolkovarium',
-  HOSTS = 'hosts'
+  HOSTS = 'hosts',
+  EVENTS = 'events',
 }
 
 export interface UploadResult {

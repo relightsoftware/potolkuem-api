@@ -383,6 +383,7 @@ model Event {
   price Int?
 
   maxTickets Int?
+  eventImage String? @map("event_image")
 
   tickets Ticket[]
 

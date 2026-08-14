@@ -1,6 +1,14 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { EventsService } from './events.service';
-import { CreateEventRequest, OrderTicketRequst } from './dto/events.dto';
+import { CreateEventRequest, UpdateEventRequest } from './dto/events.dto';
 
 @Controller()
 export class EventsController {
@@ -14,6 +22,11 @@ export class EventsController {
   @Post()
   public async create(@Body() dto: CreateEventRequest) {
     return await this.eventsService.create(dto);
+  }
+
+  @Put(':id')
+  public async update(@Param('id') id: string, @Body() dto: UpdateEventRequest) {
+    return await this.eventsService.update(id, dto);
   }
 
   @Delete(':id')
