@@ -18,10 +18,11 @@ import {
   BlogPostResponse,
   BlogStatsResponse,
 } from './responses/blog-post.response';
+import { PushService } from '../notification/push.service';
 
 @Injectable()
 export class BlogService {
-  constructor(private readonly blogPostsRepository: BlogPostsRepository) {}
+  constructor(private readonly blogPostsRepository: BlogPostsRepository, private readonly pushService: PushService) {}
 
   private normalizeSlug(value: string): string {
     const translitMap: Record<string, string> = {
@@ -81,6 +82,16 @@ export class BlogService {
     createBlogPostDto.slug = this.normalizeSlug(
       createBlogPostDto.slug || createBlogPostDto.title,
     );
+
+    // Объединяем тег «Красноречие» с «Классикой» и чередуем баннеры
+    if (Array.isArray(createBlogPostDto.tags)) {
+      const hasClassic = createBlogPostDto.tags.some((tag) => tag === 'Классика' || tag === 'Красноречие');
+      createBlogPostDto.tags = Array.from(new Set(createBlogPostDto.tags.map((tag) => tag === 'Красноречие' ? 'Классика' : tag)));
+      if (hasClassic) {
+        const classicCount = await this.blogPostsRepository.countByTag('Классика');
+        createBlogPostDto.altTags = { ...(createBlogPostDto.altTags || {}), bannerTag: classicCount % 2 === 0 ? 'классика' : 'красноречие' };
+      }
+    }
 
     // Проверяем уникальность slug
     const existingPost = await this.blogPostsRepository.findBySlug(
@@ -169,6 +180,10 @@ export class BlogService {
       );
     }
 
+    if (Array.isArray(updateBlogPostDto.tags)) {
+      updateBlogPostDto.tags = Array.from(new Set(updateBlogPostDto.tags.map((tag) => tag === 'Красноречие' ? 'Классика' : tag)));
+    }
+
     if (
       updateBlogPostDto.slug
     ) {
@@ -205,12 +220,10 @@ export class BlogService {
 
     const publishedAt =
       changeStatusDto.status === 'PUBLISHED' ? new Date() : undefined;
-    const updatedPost = await this.blogPostsRepository.changeStatus(
-      id,
-      changeStatusDto.status,
-      publishedAt,
-    );
-
+    const updatedPost = await this.blogPostsRepository.changeStatus(id, changeStatusDto.status, publishedAt);
+    if (changeStatusDto.status === 'PUBLISHED' && !existingPost.isPublished) {
+      await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}` } });
+    }
     return this.mapToResponse(updatedPost);
   }
 

@@ -479,6 +479,7 @@ export class TicketsService {
 
     const productName = ticket.event.game.product.name;
     const startDate = new Date(ticket.event.startDate);
+    const endDate = new Date(ticket.event.endDate);
     const address = ticket.event.location.address;
     const code = ticket.code;
 
@@ -589,7 +590,7 @@ export class TicketsService {
       </div>
 
       <div class="field time-field">
-        ${this.escapeHtml(format(startDate, 'HH:mm'))}
+        ${this.escapeHtml(format(startDate, 'HH:mm'))}-${this.escapeHtml(format(endDate, 'HH:mm'))}
       </div>
 
       <div class="field address-field">

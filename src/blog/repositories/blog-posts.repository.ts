@@ -50,7 +50,7 @@ export class BlogPostsRepository {
       publishedAt: data.status === 'PUBLISHED' ? new Date() : null,
       coverImage: data.coverImage,
       images: data.images || [],
-      tags: data.tags || [],
+      tags: this.normalizeTags(data.tags),
       readTime:
         data.readTime ||
         (data.content ? this.calculateReadTime(data.content) : 0),
@@ -72,6 +72,11 @@ export class BlogPostsRepository {
         },
       },
     });
+  }
+
+
+  async countByTag(tag: string) {
+    return this.prisma.blogPost.count({ where: { tags: { has: tag } } });
   }
 
   async findAll(filters: BlogPostFilters = {}) {
@@ -108,7 +113,7 @@ export class BlogPostsRepository {
     }
 
     if (tag) {
-      where.tags = { has: tag };
+      where.tags = { has: tag === 'Красноречие' ? 'Классика' : tag };
     }
 
     if (dateFrom || dateTo) {
@@ -214,7 +219,7 @@ export class BlogPostsRepository {
     }
     if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;
     if (data.images !== undefined) updateData.images = data.images;
-    if (data.tags !== undefined) updateData.tags = data.tags;
+    if (data.tags !== undefined) updateData.tags = this.normalizeTags(data.tags);
     if (data.readTime !== undefined) updateData.readTime = data.readTime;
     if (data.socialLinks !== undefined)
       updateData.socialLinks = this.withDefaultSocialLinks(data.socialLinks);
@@ -370,6 +375,12 @@ export class BlogPostsRepository {
       .substring(0, 100); // Ограничиваем длину
 
     return slug || `post-${Date.now()}`;
+  }
+
+  private normalizeTags(tags?: string[]) {
+    if (!tags) return [];
+    const normalized = tags.map((tag) => tag === 'Красноречие' ? 'Классика' : tag);
+    return Array.from(new Set(normalized));
   }
 
   private withDefaultSocialLinks(

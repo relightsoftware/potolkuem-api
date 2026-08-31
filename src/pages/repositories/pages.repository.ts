@@ -201,7 +201,7 @@ export class PagesRepository {
         name: 'Журнал',
         path: '/journal',
         pageType: 'JOURNAL',
-        title: 'Журнал Толк',
+        title: 'Журнал “Потолкуем?”',
       },
       {
         name: 'Для бизнеса',
