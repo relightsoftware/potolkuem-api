@@ -356,6 +356,20 @@ model Phrase {
   @@map("phrases")
 }
 
+
+model PushSubscription {
+  id String @id @default(uuid())
+  endpoint String @unique
+  p256dh String
+  auth String
+  userAgent String? @map("user_agent")
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  @@index([isActive])
+  @@map("push_subscriptions")
+}
+
 model Notification {
   id String @id @default(uuid())
 
