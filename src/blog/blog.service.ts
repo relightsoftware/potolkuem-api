@@ -101,10 +101,10 @@ export class BlogService {
       throw new ConflictException('Статья с таким URL уже существует');
     }
 
-    const blogPost = await this.blogPostsRepository.create(
-      createBlogPostDto,
-      authorId,
-    );
+    const blogPost = await this.blogPostsRepository.create(createBlogPostDto, authorId);
+    if ((createBlogPostDto as any).status === 'PUBLISHED' || (createBlogPostDto as any).isPublished === true) {
+      await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: blogPost.title, icon: '/icon.png', data: { url: `/blog/${blogPost.slug}?utm_source=push&utm_medium=notification` }, articleId: blogPost.id });
+    }
     return this.mapToResponse(blogPost);
   }
 
@@ -222,7 +222,7 @@ export class BlogService {
       changeStatusDto.status === 'PUBLISHED' ? new Date() : undefined;
     const updatedPost = await this.blogPostsRepository.changeStatus(id, changeStatusDto.status, publishedAt);
     if (changeStatusDto.status === 'PUBLISHED' && !existingPost.isPublished) {
-      await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}` } });
+      await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}?utm_source=push&utm_medium=notification` }, articleId: updatedPost.id });
     }
     return this.mapToResponse(updatedPost);
   }
@@ -239,12 +239,8 @@ export class BlogService {
     const publishedAt = publishDto.publishedAt
       ? new Date(publishDto.publishedAt)
       : new Date();
-    const updatedPost = await this.blogPostsRepository.changeStatus(
-      id,
-      'PUBLISHED',
-      publishedAt,
-    );
-
+    const updatedPost = await this.blogPostsRepository.changeStatus(id, 'PUBLISHED', publishedAt);
+    if (!existingPost.isPublished) await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}?utm_source=push&utm_medium=notification` }, articleId: updatedPost.id });
     return this.mapToResponse(updatedPost);
   }
 

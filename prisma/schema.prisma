@@ -366,8 +366,23 @@ model PushSubscription {
   isActive Boolean @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+  deliveries PushDelivery[]
   @@index([isActive])
   @@map("push_subscriptions")
+}
+
+
+model PushDelivery {
+  id String @id @default(uuid())
+  subscriptionId String
+  articleId String?
+  status String
+  clickId String? @unique
+  clickedAt DateTime?
+  sentAt DateTime @default(now())
+  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  @@index([status])
+  @@map("push_deliveries")
 }
 
 model Notification {
