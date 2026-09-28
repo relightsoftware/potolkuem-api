@@ -16,7 +16,12 @@ export class EventsService {
         },
         host: true,
         location: true,
-        tickets: true,
+        // Pending and failed payments must not consume event capacity.
+        tickets: {
+          where: {
+            status: 'SUCCESS',
+          },
+        },
       },
       orderBy: {
         startDate: 'desc',
