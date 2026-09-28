@@ -100,13 +100,22 @@ export class EventsService {
 
     const selectedDate = new Date(dto.startDate);
     const startDate = new Date(
-      Date.UTC(selectedDate.getUTCFullYear(), selectedDate.getUTCMonth(), 1),
+      Date.UTC(
+        selectedDate.getUTCFullYear(),
+        selectedDate.getUTCMonth(),
+        1,
+        selectedDate.getUTCHours(),
+        selectedDate.getUTCMinutes(),
+      ),
     );
+    const selectedEndDate = new Date(dto.endDate);
     const endDate = new Date(
       Date.UTC(
         selectedDate.getUTCFullYear(),
         selectedDate.getUTCMonth() + 1,
         1,
+        selectedEndDate.getUTCHours(),
+        selectedEndDate.getUTCMinutes(),
       ),
     );
 
