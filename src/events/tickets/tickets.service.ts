@@ -76,7 +76,12 @@ export class TicketsService {
             product: true,
           },
         },
-        tickets: true,
+        // A place is occupied only after the ticket has been paid for or issued.
+        tickets: {
+          where: {
+            status: 'SUCCESS',
+          },
+        },
       },
     });
 
