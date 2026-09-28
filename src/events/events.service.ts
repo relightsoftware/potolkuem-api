@@ -64,9 +64,11 @@ export class EventsService {
   }
 
   private buildBaseEventData(dto: CreateEventRequest | UpdateEventRequest) {
+    const dates = this.getEventDates(dto);
+
     return {
-      startDate: dto.startDate,
-      endDate: dto.endDate,
+      ...dates,
+      isMonthly: dto.isMonthly ?? false,
       price: dto.price ?? null,
       maxTickets: dto.maxTickets ?? null,
       eventImage: dto.eventImage?.trim() || null,
@@ -81,6 +83,29 @@ export class EventsService {
         },
       },
     };
+  }
+
+  private getEventDates(dto: CreateEventRequest | UpdateEventRequest) {
+    if (!dto.isMonthly) {
+      return {
+        startDate: dto.startDate,
+        endDate: dto.endDate,
+      };
+    }
+
+    const selectedDate = new Date(dto.startDate);
+    const startDate = new Date(
+      Date.UTC(selectedDate.getUTCFullYear(), selectedDate.getUTCMonth(), 1),
+    );
+    const endDate = new Date(
+      Date.UTC(
+        selectedDate.getUTCFullYear(),
+        selectedDate.getUTCMonth() + 1,
+        1,
+      ),
+    );
+
+    return { startDate, endDate };
   }
 
   private buildCreateEventData(dto: CreateEventRequest) {

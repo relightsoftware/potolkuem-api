@@ -1,5 +1,6 @@
 import {
   IsDateString,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -14,6 +15,10 @@ export class CreateEventRequest {
   @IsNotEmpty()
   @IsDateString()
   endDate: Date;
+
+  @IsOptional()
+  @IsBoolean()
+  isMonthly?: boolean;
 
   @IsOptional()
   @IsInt()
