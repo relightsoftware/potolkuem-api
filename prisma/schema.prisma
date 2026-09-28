@@ -408,6 +408,7 @@ model Event {
 
   startDate DateTime
   endDate DateTime
+  isMonthly Boolean @default(false)
 
   price Int?
 
