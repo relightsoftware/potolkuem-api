@@ -282,6 +282,7 @@ enum PageType {
   MEDIA
   MIRCOSMOS
   MIR
+  ISTORIYAGAME
 }
 
 enum BlogStatus {
