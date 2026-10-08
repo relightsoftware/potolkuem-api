@@ -283,6 +283,7 @@ enum PageType {
   MIRCOSMOS
   MIR
   ISTORIYAGAME
+  ISTORIYAEVENTS
 }
 
 enum BlogStatus {
@@ -477,6 +478,7 @@ model Ticket {
   phone String
   code Int
   status TicketStatus @default(PENDING)
+  visitDate DateTime? @db.Date
 
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId String
