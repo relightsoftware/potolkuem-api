@@ -458,13 +458,10 @@ export class TicketsService {
   private buildTicketHtml(ticket: any): string {
     console.log('[ticket:html] started');
 
-    const templateImagePath = path.resolve(
-      process.cwd(),
-      'dist',
-      'src',
-      'assets',
-      'ticket.png',
-    );
+    const templateImagePath =
+      this.configService.getOrThrow<string>('NODE_ENV') === 'development'
+        ? path.resolve(process.cwd(), 'dist', 'assets', 'ticket.png')
+        : path.resolve(process.cwd(), 'dist', 'src', 'assets', 'ticket.png');
 
     console.log('[ticket:html] process.cwd():', process.cwd());
     console.log('[ticket:html] template path:', templateImagePath);
@@ -488,6 +485,24 @@ export class TicketsService {
     const endDate = new Date(ticket.event.endDate);
     const address = ticket.event.location.address;
     const code = ticket.code;
+
+    const dateText = this.formatMoscow(startDate, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+
+    const startTimeText = this.formatMoscow(startDate, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+
+    const endTimeText = this.formatMoscow(endDate, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
 
     console.log('[ticket:html] productName:', productName);
     console.log('[ticket:html] startDate:', startDate);
@@ -592,11 +607,11 @@ export class TicketsService {
       </div>
 
       <div class="field date-field">
-        ${this.escapeHtml(format(startDate, 'dd.MM.yyyy'))}
+        ${this.escapeHtml(dateText)}
       </div>
 
       <div class="field time-field">
-        ${this.escapeHtml(format(startDate, 'HH:mm'))}-${this.escapeHtml(format(endDate, 'HH:mm'))}
+        ${this.escapeHtml(startTimeText)}-${this.escapeHtml(endTimeText)}
       </div>
 
       <div class="field address-field">
@@ -635,5 +650,15 @@ export class TicketsService {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  private formatMoscow(
+    date: Date,
+    options: Intl.DateTimeFormatOptions,
+  ): string {
+    return new Intl.DateTimeFormat('ru-RU', {
+      timeZone: 'Europe/Moscow',
+      ...options,
+    }).format(date);
   }
 }
