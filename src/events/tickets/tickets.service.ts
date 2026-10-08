@@ -101,6 +101,21 @@ export class TicketsService {
     }
 
     const code = Math.floor(100000 + Math.random() * 900000);
+    let visitDate: Date | null = null;
+    if (event.isMonthly) {
+      const value = dto.visitDate;
+      visitDate = value ? new Date(value + 'T00:00:00.000Z') : null;
+      if (
+        !value ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        !visitDate ||
+        Number.isNaN(visitDate.getTime()) ||
+        visitDate.toISOString().slice(0, 10) !== value ||
+        value.slice(0, 7) !== event.startDate.toISOString().slice(0, 7)
+      ) {
+        throw new BadRequestException('Выберите дату посещения в месяце мероприятия');
+      }
+    }
 
     console.log('[ticket:create] generated code:', code);
 
@@ -110,6 +125,7 @@ export class TicketsService {
         email: dto.email,
         phone: dto.phone,
         code,
+        visitDate,
         event: {
           connect: {
             id: dto.eventId,
@@ -486,7 +502,7 @@ export class TicketsService {
     const address = ticket.event.location.address;
     const code = ticket.code;
 
-    const dateText = this.formatMoscow(startDate, {
+    const dateText = this.formatMoscow(ticket.visitDate ? new Date(ticket.visitDate) : startDate, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
