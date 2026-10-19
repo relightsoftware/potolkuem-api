@@ -214,7 +214,11 @@ export class BlogPostsRepository {
       updateData.status = data.status as any;
       updateData.isPublished = data.status === 'PUBLISHED';
       if (data.status === 'PUBLISHED') {
-        updateData.publishedAt = new Date();
+        const existingPost = await this.findById(id);
+        // Редактирование и повторная публикация сохраняют место статьи в блоге.
+        if (!existingPost?.publishedAt) {
+          updateData.publishedAt = new Date();
+        }
       }
     }
     if (data.coverImage !== undefined) updateData.coverImage = data.coverImage;

@@ -219,7 +219,9 @@ export class BlogService {
     }
 
     const publishedAt =
-      changeStatusDto.status === 'PUBLISHED' ? new Date() : undefined;
+      changeStatusDto.status === 'PUBLISHED' && !existingPost.publishedAt
+        ? new Date()
+        : undefined;
     const updatedPost = await this.blogPostsRepository.changeStatus(id, changeStatusDto.status, publishedAt);
     if (changeStatusDto.status === 'PUBLISHED' && !existingPost.isPublished) {
       await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}?utm_source=push&utm_medium=notification` }, articleId: updatedPost.id });
@@ -238,7 +240,7 @@ export class BlogService {
 
     const publishedAt = publishDto.publishedAt
       ? new Date(publishDto.publishedAt)
-      : new Date();
+      : existingPost.publishedAt || new Date();
     const updatedPost = await this.blogPostsRepository.changeStatus(id, 'PUBLISHED', publishedAt);
     if (!existingPost.isPublished) await this.pushService.sendToAll({ title: 'Новая статья в Журнале «Потолкуем?»', body: updatedPost.title, icon: '/icon.png', data: { url: `/blog/${updatedPost.slug}?utm_source=push&utm_medium=notification` }, articleId: updatedPost.id });
     return this.mapToResponse(updatedPost);
