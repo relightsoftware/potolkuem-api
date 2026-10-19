@@ -3,6 +3,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateNotificationDto } from './dto/create.dto';
 import { UpdateNotificationDto } from './dto/update.dto';
 import { MailService } from 'src/mail/mail.service';
+import { orderNotificationRows } from './order-notification-rows';
 
 @Injectable()
 export class NotificationService {
@@ -12,14 +13,22 @@ export class NotificationService {
   ) {}
 
   async create(dto: CreateNotificationDto) {
+    let message = dto.message;
+    if (dto.theme === 'Новый заказ' && typeof message['Номер заказа'] === 'string') {
+      const order = await this.prisma.order.findUnique({
+        where: { orderNumber: message['Номер заказа'] },
+        include: { items: { include: { product: true } }, delivery: true },
+      });
+      if (order) message = { ...message, ...orderNotificationRows(order) };
+    }
     const notification = await this.prisma.notification.create({
-      data: dto,
+      data: { ...dto, message },
     });
 
     await this.mailService.sendMail({
       to: ['kiptilaya@a-dat.ru', 'potolkuem13@gmail.com'],
       subject: dto.theme,
-      html: this.objectToHtml(dto.message),
+      html: this.objectToHtml(message),
       noReply: true,
     });
 
@@ -98,14 +107,20 @@ export class NotificationService {
   }
 
   private objectToHtml(message: Record<string, any>): string {
+    const escapeHtml = (value: unknown) => String(value ?? '-')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
     return `
     <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse;">
       ${Object.entries(message)
         .map(
           ([key, value]) => `
             <tr>
-              <td><b>${key}</b></td>
-              <td>${value ?? '-'}</td>
+              <td><b>${escapeHtml(key)}</b></td>
+              <td>${escapeHtml(value)}</td>
             </tr>
           `,
         )
