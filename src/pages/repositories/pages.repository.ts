@@ -336,6 +336,12 @@ export class PagesRepository {
         pageType: 'ISTORIYAEVENTS',
         title: 'Потолкуем? История: карточки с описаниями и итогами',
       },
+      {
+        name: 'Потолкуем? История: викторина',
+        path: '/istoriya-quiz',
+        pageType: 'ISTORIYAQUIZ',
+        title: 'Потолкуем? История: викторина',
+      },
     ];
 
     // Проверяем какие страницы уже существуют
