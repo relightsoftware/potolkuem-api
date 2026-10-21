@@ -121,6 +121,7 @@ export class TicketsService {
 
     const ticket = await this.prismaService.ticket.create({
       data: {
+        consents: { ...dto.consents, acceptedAt: new Date().toISOString(), documentVersion: '2026-10-21' },
         name: dto.name,
         email: dto.email,
         phone: dto.phone,

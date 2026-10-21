@@ -43,6 +43,7 @@ export class OrdersRepository {
           promoCodeId,
           status: OrderStatus.PENDING,
           adminComments: [],
+          consents: { ...data.consents, acceptedAt: new Date().toISOString(), documentVersion: '2026-10-21' },
           delivery: {
             create: {
                 sum: data.delivery.sum,
