@@ -1,5 +1,6 @@
+import { ConsentsDto } from '../../common/dto/consents.dto';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsEmail, IsEnum, IsArray, ValidateNested, IsInt, Min, IsOptional, IsObject, IsIn, IsNotEmpty, ValidateIf } from 'class-validator';
+import { IsDefined, IsString, IsEmail, IsEnum, IsArray, ValidateNested, IsInt, Min, IsOptional, IsObject, IsIn, IsNotEmpty, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { OrderDeliveryMethod } from '@prisma/client';
 
@@ -73,6 +74,12 @@ export class CreateOrderDeliveryDto {
 }
 
 export class CreateOrderDto {
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ConsentsDto)
+  consents: ConsentsDto;
+
   @ApiProperty({
     description: 'Имя покупателя',
     example: 'Дмитрий'

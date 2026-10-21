@@ -187,6 +187,7 @@ model Order {
   discount         Int         @default(0)
   promoCode        String?
   status           OrderStatus @default(PENDING)
+  consents         Json?
   adminComments    Json?
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
@@ -473,6 +474,7 @@ model Location {
 }
 
 model Ticket {
+  consents Json?
   id String @id @default(uuid())
 
   name String
