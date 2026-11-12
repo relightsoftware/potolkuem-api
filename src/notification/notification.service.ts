@@ -14,7 +14,10 @@ export class NotificationService {
 
   async create(dto: CreateNotificationDto) {
     let message = dto.message;
-    if (dto.theme === 'Новый заказ' && typeof message['Номер заказа'] === 'string') {
+    if (
+      dto.theme === 'Новый заказ' &&
+      typeof message['Номер заказа'] === 'string'
+    ) {
       const order = await this.prisma.order.findUnique({
         where: { orderNumber: message['Номер заказа'] },
         include: { items: { include: { product: true } }, delivery: true },
@@ -26,7 +29,12 @@ export class NotificationService {
     });
 
     await this.mailService.sendMail({
-      to: ['kiptilaya@a-dat.ru', 'potolkuem13@gmail.com'],
+      to: [
+        'kiptilaya@a-dat.ru',
+        'potolkuem13@gmail.com',
+        'makarova@a-dat.ru',
+        'budanov@a-dat.ru',
+      ],
       subject: dto.theme,
       html: this.objectToHtml(message),
       noReply: true,
@@ -107,12 +115,13 @@ export class NotificationService {
   }
 
   private objectToHtml(message: Record<string, any>): string {
-    const escapeHtml = (value: unknown) => String(value ?? '-')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    const escapeHtml = (value: unknown) =>
+      String(value ?? '-')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     return `
     <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse;">
       ${Object.entries(message)
