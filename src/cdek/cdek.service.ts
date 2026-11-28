@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { CalculateDto } from './dto/calculate.dto';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class CdekService {
@@ -182,7 +182,7 @@ export class CdekService {
       body['delivery_point'] = order.delivery.pickupPointCode;
     } else if (order.delivery.method === 'COURIER') {
       body['to_location'] = {
-        code: order.delivery.cityCode,
+        code: Number(order.delivery.cityCode),
         address: order.delivery.courierAddres,
       };
     }
